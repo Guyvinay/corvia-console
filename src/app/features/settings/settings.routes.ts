@@ -1,0 +1,78 @@
+import { Routes } from '@angular/router';
+import { SettingsShellComponent } from './settings-shell.component';
+// import { superAdminGuard } from '../../core/guards/super-admin.guard';
+
+export const settingsRoutes: Routes = [
+  {
+    path: '',
+    component: SettingsShellComponent,
+    children: [
+      { path: '', redirectTo: 'profile', pathMatch: 'full' },
+      {
+        path: 'profile',
+        loadComponent: () =>
+          import('./profile/profile.component').then(m => m.ProfileComponent),
+      },
+      {
+        path: 'security',
+        loadComponent: () =>
+          import('./security/security.component').then(m => m.SecurityComponent),
+      },
+      {
+        path: 'workspace',
+        redirectTo: 'profile',
+        pathMatch: 'full',
+      },
+      {
+        path: 'members',
+        loadComponent: () =>
+          import('./members/members.component').then(m => m.MembersComponent),
+      },
+      {
+        path: 'roles',
+        loadComponent: () => import('./roles/roles.component').then(m => m.RolesComponent),
+      },
+      // ── Notifications ──────────────────────────────────────────────────────
+      {
+        path: 'email-providers',
+        loadComponent: () =>
+          import('./notifications/email-config/email-config.component')
+            .then(m => m.EmailConfigComponent),
+      },
+      {
+        path: 'email-templates',
+        loadComponent: () =>
+          import('../email-sender/templates/templates.component')
+            .then(m => m.TemplatesComponent),
+      },
+      // ── SUPER_ADMIN only ─────────────────────────────────────────────────
+      {
+        path: 'tenants',
+        // canActivate: [superAdminGuard],
+        loadComponent: () =>
+          import('./tenant-management/tenant-management.component')
+            .then(m => m.TenantManagementComponent),
+      },
+      {
+        path: 'tenants/:id',
+        // canActivate: [superAdminGuard],
+        loadComponent: () =>
+          import('./tenant-detail/tenant-detail.component')
+            .then(m => m.TenantDetailComponent),
+      },
+      {
+        path: 'mcp-servers',
+        loadComponent: () =>
+          import('./mcp-servers/mcp-servers.component')
+            .then(m => m.McpServersComponent),
+      },
+      // ── Appearance ───────────────────────────────────────────────────────
+      {
+        path: 'theme',
+        loadComponent: () =>
+          import('./theme/theme-settings.component')
+            .then(m => m.ThemeSettingsComponent),
+      },
+    ],
+  },
+];

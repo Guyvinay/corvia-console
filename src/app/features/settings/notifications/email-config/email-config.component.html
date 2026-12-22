@@ -1,0 +1,116 @@
+<div class="settings-view">
+
+  <!-- Header -->
+  <div class="page-header">
+    <div class="page-header__text">
+      <h2 class="page-header__title">Email Providers</h2>
+      <p class="page-header__sub">Configure SMTP, Gmail, or AWS SES senders for outgoing notifications and templates</p>
+    </div>
+    <button class="ff-btn primary sm" (click)="openAdd()">
+      <mat-icon>add</mat-icon>
+      Add provider
+    </button>
+  </div>
+
+  <!-- Loading -->
+  <div *ngIf="loading" class="state-center">
+    <mat-spinner diameter="28" />
+  </div>
+
+  <ng-container *ngIf="!loading">
+
+    <!-- Empty state -->
+    <div *ngIf="providers.length === 0" class="s-card">
+      <div class="state-center" style="padding: 48px 24px;">
+        <mat-icon>mail_outline</mat-icon>
+        <p class="state-center__title">No email providers configured</p>
+        <p class="state-center__sub">Add an SMTP server, Gmail account, or AWS SES configuration to start sending emails.</p>
+        <button class="ff-btn primary sm" (click)="openAdd()">
+          <mat-icon>add</mat-icon>
+          Add provider
+        </button>
+      </div>
+    </div>
+
+    <!-- Providers list -->
+    <div class="s-card" *ngIf="providers.length > 0">
+      <div class="s-card__header">
+        <div>
+          <div class="s-card__title">Configured providers</div>
+          <div class="s-card__desc">The default provider is used for all outgoing emails unless overridden per template</div>
+        </div>
+      </div>
+
+      <div class="providers-list">
+        <div *ngFor="let p of providers" class="provider-row">
+
+          <!-- Type icon -->
+          <div class="provider-icon" [style.background]="providerTypeColor(p.type) + '18'">
+            <mat-icon [style.color]="providerTypeColor(p.type)">{{ providerTypeIcon(p.type) }}</mat-icon>
+          </div>
+
+          <!-- Info -->
+          <div class="provider-info">
+            <div class="provider-info__top">
+              <span class="provider-info__name">{{ p.name }}</span>
+              <span *ngIf="p.isDefault" class="default-badge">
+                <mat-icon>star</mat-icon> Default
+              </span>
+            </div>
+            <div class="provider-info__meta">
+              <span class="type-tag">{{ providerTypeLabel(p.type) }}</span>
+              <span class="meta-sep">·</span>
+              <span>{{ p.fromAddress }}</span>
+              <ng-container *ngIf="p.host">
+                <span class="meta-sep">·</span>
+                <span class="mono">{{ p.host }}:{{ p.port }}</span>
+              </ng-container>
+              <ng-container *ngIf="p.lastTestedAt">
+                <span class="meta-sep">·</span>
+                <span>Tested {{ p.lastTestedAt | date:'mediumDate' }}</span>
+              </ng-container>
+            </div>
+          </div>
+
+          <!-- Status -->
+          <span class="enf-badge" [class]="statusClass(p.status)">{{ p.status | titlecase }}</span>
+
+          <!-- Actions -->
+          <button class="icon-btn" [matMenuTriggerFor]="provMenu">
+            <mat-icon>more_horiz</mat-icon>
+          </button>
+
+          <mat-menu #provMenu="matMenu">
+            <button mat-menu-item (click)="openTest(p)">
+              <mat-icon>send</mat-icon> Send test email
+            </button>
+            <button mat-menu-item (click)="openEdit(p)">
+              <mat-icon>edit</mat-icon> Edit
+            </button>
+            <button mat-menu-item (click)="setDefault(p)" [disabled]="p.isDefault">
+              <mat-icon>star_outline</mat-icon> Set as default
+            </button>
+            <hr class="menu-divider">
+            <button mat-menu-item class="menu-danger" (click)="delete(p)" [disabled]="p.isDefault">
+              <mat-icon>delete_outline</mat-icon> Delete
+            </button>
+          </mat-menu>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- Info card about template integration -->
+    <div class="info-banner">
+      <mat-icon>info_outline</mat-icon>
+      <div class="info-banner__body">
+        <div class="info-banner__title">Using providers with notification templates</div>
+        <div class="info-banner__desc">
+          Each notification template can be assigned a specific provider. If none is assigned, the default provider is used.
+          Go to <strong>Notification Templates</strong> in the sidebar to manage your email templates.
+        </div>
+      </div>
+    </div>
+
+  </ng-container>
+</div>

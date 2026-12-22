@@ -1,0 +1,80 @@
+<div class="ai-page">
+
+  <!-- ── Left sidebar ── -->
+  <aside class="ai-sidebar" [class.ai-sidebar--collapsed]="isCollapsed">
+
+    <!-- Header -->
+    <div class="ai-sidebar__head">
+      <div class="ai-sidebar__title">
+        <mat-icon class="ai-sidebar__icon">smart_toy</mat-icon>
+        <span *ngIf="!isCollapsed">Formix AI</span>
+      </div>
+      <button *ngIf="showRecent && !isCollapsed" class="icon-btn" (click)="onHeaderAction()"
+              matTooltip="New chat">
+        <mat-icon>edit_square</mat-icon>
+      </button>
+      <button mat-icon-button class="icon-btn" (click)="toggleCollapse()" [matTooltip]="isCollapsed ? 'Expand AI Panel' : 'Collapse AI Panel'" matTooltipPosition="right">
+        <mat-icon>{{ isCollapsed ? 'chevron_right' : 'chevron_left' }}</mat-icon>
+      </button>
+    </div>
+
+    <!-- Mode tabs -->
+    <div class="ai-tabs">
+      <a *ngFor="let tab of tabs"
+         class="ai-tab"
+         [routerLink]="tab.route"
+         routerLinkActive="ai-tab--active"
+         [matTooltip]="tab.label"
+         matTooltipPosition="right">
+        <mat-icon>{{ tab.icon }}</mat-icon>
+        <span *ngIf="!isCollapsed">{{ tab.label }}</span>
+      </a>
+    </div>
+
+    <hr class="ff-divider" />
+
+    <!-- Conversation history -->
+    <ng-container *ngIf="showRecent; else noRecentPanel">
+      <div class="ai-sidebar__section-label" *ngIf="!isCollapsed">{{ recentLabel }}</div>
+
+      <div class="ai-conv-list">
+        <div *ngIf="recentConversations.length === 0 && !isCollapsed" class="ai-conv-empty">
+          <p>No conversations yet</p>
+        </div>
+
+        <div *ngFor="let conv of recentConversations"
+             class="ai-conv-item"
+             [class.ai-conv-item--active]="activeConvId === conv.id"
+             (click)="openConversation(conv)"
+             [matTooltip]="conv.title + ' (' + formatDate(conv.updatedAt) + ')'"
+             matTooltipPosition="right">
+          <mat-icon class="ai-conv-item__icon">
+            {{ convIcon(conv) }}
+          </mat-icon>
+          <div class="ai-conv-item__body" *ngIf="!isCollapsed">
+            <div class="ai-conv-item__title">{{ conv.title }}</div>
+            <div class="ai-conv-item__time">{{ formatDate(conv.updatedAt) }}</div>
+          </div>
+          <button *ngIf="!isCollapsed" class="ai-conv-item__del"
+                  (click)="deleteConversation($event, conv.id)"
+                  matTooltip="Delete">
+            <mat-icon>close</mat-icon>
+          </button>
+        </div>
+      </div>
+    </ng-container>
+
+    <ng-template #noRecentPanel>
+      <div class="ai-sidebar__section-hint" *ngIf="!isCollapsed">
+        Search results appear on the right.
+      </div>
+    </ng-template>
+
+  </aside>
+
+  <!-- ── Main content ── -->
+  <div class="ai-main">
+    <router-outlet />
+  </div>
+
+</div>

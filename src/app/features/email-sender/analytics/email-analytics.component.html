@@ -1,0 +1,213 @@
+<div class="email-analytics-page">
+
+  <!-- Topbar -->
+  <div class="detail-topbar">
+    <div class="detail-topbar__left">
+      <button class="back-btn" (click)="goBack()"><mat-icon>arrow_back</mat-icon></button>
+      <nav class="breadcrumb">
+        <span class="breadcrumb__link" (click)="goBack()">Email Sender</span>
+        <mat-icon class="breadcrumb__sep">chevron_right</mat-icon>
+        <span class="breadcrumb__current">Email Analytics & Monitoring</span>
+      </nav>
+    </div>
+
+    <div class="detail-topbar__right">
+      <!-- Duration Dropdown -->
+      <select class="ff-select sm" [(ngModel)]="selectedDuration" (change)="onFilterChange()">
+        <option value="24h">Today (Last 24 Hours)</option>
+        <option value="7d">Last 7 Days</option>
+        <option value="30d">Last 30 Days</option>
+        <option value="all">All Time</option>
+      </select>
+
+      <!-- Campaign Filter -->
+      <select class="ff-select sm" [(ngModel)]="selectedCampaignId" (change)="onFilterChange()">
+        <option value="">All Campaigns</option>
+        <option *ngFor="let c of campaigns" [value]="c.id">{{ c.name }}</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Body -->
+  <div class="analytics-body">
+
+    <div *ngIf="loading" class="loading-wrap">
+      <mat-spinner diameter="36"></mat-spinner>
+      <p class="text-muted text-sm mt-2">Aggregating real-time Elasticsearch metrics...</p>
+    </div>
+
+    <div *ngIf="!loading && summaryData" class="dashboard-content">
+
+      <!-- KPI Summary Cards Grid -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-card__head">
+            <span class="kpi-card__title">Total Emails Sent</span>
+            <div class="kpi-icon kpi-icon--indigo"><mat-icon>send</mat-icon></div>
+          </div>
+          <div class="kpi-card__value">{{ summaryData.totalSent }}</div>
+          <div class="kpi-card__sub text-muted">Dispatched in timeframe</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-card__head">
+            <span class="kpi-card__title">Email Open Rate</span>
+            <div class="kpi-icon kpi-icon--emerald"><mat-icon>visibility</mat-icon></div>
+          </div>
+          <div class="kpi-card__value text-emerald">{{ summaryData.openRatePercentage }}%</div>
+          <div class="kpi-card__sub text-muted">Average recipient engagement</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-card__head">
+            <span class="kpi-card__title">Emails Opened</span>
+            <div class="kpi-icon kpi-icon--sky"><mat-icon>mark_email_read</mat-icon></div>
+          </div>
+          <div class="kpi-card__value">{{ summaryData.totalOpened }}</div>
+          <div class="kpi-card__sub text-muted">Confirmed open events</div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-card__head">
+            <span class="kpi-card__title">Failed & Bounced</span>
+            <div class="kpi-icon kpi-icon--rose"><mat-icon>error_outline</mat-icon></div>
+          </div>
+          <div class="kpi-card__value text-rose">{{ summaryData.totalFailed }}</div>
+          <div class="kpi-card__sub text-muted">Delivery exceptions</div>
+        </div>
+      </div>
+
+      <!-- Charts & Visual Section -->
+      <div class="charts-grid">
+        
+        <!-- Timeline Bar Chart -->
+        <div class="chart-card">
+          <div class="chart-card__header">
+            <h3>Dispatches vs Opens Timeline</h3>
+            <div class="chart-legend">
+              <span class="legend-item"><span class="legend-dot legend-dot--sent"></span> Sent</span>
+              <span class="legend-item"><span class="legend-dot legend-dot--opened"></span> Opened</span>
+            </div>
+          </div>
+
+          <div class="chart-card__body">
+            <div *ngIf="!summaryData.dailyTrends || summaryData.dailyTrends.length === 0" class="empty-chart">
+              No delivery data recorded for this timeframe.
+            </div>
+
+            <div *ngIf="summaryData.dailyTrends && summaryData.dailyTrends.length > 0" class="bar-chart-container">
+              <div *ngFor="let t of summaryData.dailyTrends" class="bar-group">
+                <div class="bars-wrap">
+                  <div 
+                    class="bar bar--sent" 
+                    [style.height.%]="(t.sentCount / getMaxBarValue()) * 100" 
+                    [title]="'Sent: ' + t.sentCount + ' on ' + t.date">
+                  </div>
+                  <div 
+                    class="bar bar--opened" 
+                    [style.height.%]="(t.openCount / getMaxBarValue()) * 100" 
+                    [title]="'Opened: ' + t.openCount + ' on ' + t.date">
+                  </div>
+                </div>
+                <div class="bar-label">{{ t.date }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Status Distribution -->
+        <div class="chart-card chart-card--sm">
+          <div class="chart-card__header">
+            <h3>Delivery Status Distribution</h3>
+          </div>
+
+          <div class="chart-card__body status-distribution">
+            <div class="dist-row">
+              <div class="dist-info">
+                <span class="dist-label">Sent Successfully</span>
+                <span class="dist-val">{{ summaryData.totalSent }}</span>
+              </div>
+              <div class="progress-bar">
+                <div class="progress-fill bg-indigo" [style.width.%]="summaryData.totalSent > 0 ? 100 : 0"></div>
+              </div>
+            </div>
+
+            <div class="dist-row">
+              <div class="dist-info">
+                <span class="dist-label">Opened Emails</span>
+                <span class="dist-val text-emerald">{{ summaryData.totalOpened }} ({{ summaryData.openRatePercentage }}%)</span>
+              </div>
+              <div class="progress-bar">
+                <div class="progress-fill bg-emerald" [style.width.%]="summaryData.totalSent > 0 ? (summaryData.totalOpened / summaryData.totalSent * 100) : 0"></div>
+              </div>
+            </div>
+
+            <div class="dist-row">
+              <div class="dist-info">
+                <span class="dist-label">Failed / Bounced</span>
+                <span class="dist-val text-rose">{{ summaryData.totalFailed }}</span>
+              </div>
+              <div class="progress-bar">
+                <div class="progress-fill bg-rose" [style.width.%]="summaryData.totalSent > 0 ? (summaryData.totalFailed / summaryData.totalSent * 100) : 0"></div>
+              </div>
+            </div>
+
+            <div class="dist-row">
+              <div class="dist-info">
+                <span class="dist-label">Restricted / Skipped</span>
+                <span class="dist-val text-amber">{{ summaryData.totalSkipped }}</span>
+              </div>
+              <div class="progress-bar">
+                <div class="progress-fill bg-amber" [style.width.%]="summaryData.totalSent > 0 ? (summaryData.totalSkipped / summaryData.totalSent * 100) : 0"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Campaign Engagement Performance Table -->
+      <div class="chart-card mt-4">
+        <div class="chart-card__header">
+          <h3>Campaign Engagement Breakdown</h3>
+        </div>
+
+        <div class="table-wrap">
+          <table class="analytics-table">
+            <thead>
+              <tr>
+                <th>CAMPAIGN / SOURCE</th>
+                <th>SENT</th>
+                <th>OPENED</th>
+                <th>OPEN RATE</th>
+                <th>FAILED</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let cm of summaryData.campaignMetrics">
+                <td>
+                  <span class="campaign-name">{{ cm.campaignName || cm.campaignId }}</span>
+                  <span class="campaign-id font-mono text-muted">{{ cm.campaignId }}</span>
+                </td>
+                <td><strong>{{ cm.sentCount }}</strong></td>
+                <td><span class="text-emerald font-semibold">{{ cm.openCount }}</span></td>
+                <td>
+                  <span class="chip-badge" [ngClass]="cm.openRatePercentage > 30 ? 'chip-badge--success' : 'chip-badge--indigo'">
+                    {{ cm.openRatePercentage }}%
+                  </span>
+                </td>
+                <td><span class="text-rose font-semibold">{{ cm.failedCount }}</span></td>
+              </tr>
+              <tr *ngIf="!summaryData.campaignMetrics || summaryData.campaignMetrics.length === 0">
+                <td colspan="5" class="text-center text-muted py-4">No campaign dispatches found for selected filters.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+</div>

@@ -1,0 +1,97 @@
+<div class="chunk-explorer">
+
+  <!-- Header -->
+  <div class="ce-head">
+    <button class="ce-back" (click)="close.emit()" matTooltip="Back to Library">
+      <mat-icon>arrow_back</mat-icon>
+    </button>
+    <div class="ce-head__info">
+      <h3>{{ document.title }}</h3>
+      <span>{{ document.originalFilename }} · {{ totalChunks }} {{ searchMode ? 'matches' : 'chunks' }}</span>
+    </div>
+
+    <div class="ce-search">
+      <mat-icon>manage_search</mat-icon>
+      <input [formControl]="searchControl"
+             placeholder="Hybrid search clauses by keyword or meaning…" />
+      <button *ngIf="searchControl.value" class="ce-clear" (click)="clearSearch()">
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+  </div>
+
+  <!-- Pagination Bar (Browse Mode) -->
+  <div *ngIf="!searchMode && totalChunks > size" class="ce-pager">
+    <span>Showing {{ page * size + 1 }}–{{ (page + 1) * size > totalChunks ? totalChunks : (page + 1) * size }} of {{ totalChunks }}</span>
+    <div class="ce-pager__btns">
+      <button class="ff-btn outline sm" [disabled]="page === 0" (click)="prevPage()">Prev</button>
+      <span>Page {{ page + 1 }} / {{ totalPages }}</span>
+      <button class="ff-btn outline sm" [disabled]="page + 1 >= totalPages" (click)="nextPage()">Next</button>
+    </div>
+  </div>
+
+  <!-- Body -->
+  <div class="ce-body">
+    <div *ngIf="loading" class="ce-empty">
+      <mat-icon class="spinning">sync</mat-icon>
+      <span>{{ searchMode ? 'Running hybrid semantic + keyword search…' : 'Loading chunks…' }}</span>
+    </div>
+
+    <div *ngIf="!loading && chunks.length === 0" class="ce-empty">
+      <mat-icon>segment</mat-icon>
+      <span>{{ searchMode ? 'No matching chunks found in this document.' : 'No chunks indexed for this document yet.' }}</span>
+    </div>
+
+    <div *ngIf="!loading" class="ce-list">
+      <div *ngFor="let chunk of chunks" class="chunk-card" [class.chunk-card--editing]="editingChunkId === chunk.id">
+        <div class="chunk-card__head">
+          <div class="chunk-card__meta">
+            <span class="chunk-idx">#{{ chunk.chunkIndex + 1 }}</span>
+            <span *ngIf="chunk.pageNumber" class="chunk-badge">Page {{ chunk.pageNumber }}</span>
+            <span *ngIf="chunk.sectionTitle" class="chunk-badge">{{ chunk.sectionTitle }}</span>
+            <span *ngIf="chunk.edited" class="chunk-badge chunk-badge--edited">Edited</span>
+            <span *ngIf="chunk.score !== undefined && chunk.score !== null" class="chunk-badge chunk-badge--score">
+              {{ (chunk.score * 100) | number:'1.0-0' }}% match
+            </span>
+          </div>
+
+          <div *ngIf="document.canManage && editingChunkId !== chunk.id" class="chunk-card__actions">
+            <button class="mini-btn" matTooltip="Edit & Re-embed this chunk" (click)="startEdit(chunk)">
+              <mat-icon>edit</mat-icon>
+            </button>
+            <button class="mini-btn danger" matTooltip="Delete chunk" (click)="deleteChunk(chunk)">
+              <mat-icon>delete_outline</mat-icon>
+            </button>
+          </div>
+        </div>
+
+        <!-- Read Mode -->
+        <div *ngIf="editingChunkId !== chunk.id" class="chunk-card__text">{{ chunk.chunkText }}</div>
+
+        <!-- Edit & Re-embed Mode -->
+        <div *ngIf="editingChunkId === chunk.id" class="chunk-editor">
+          <input class="ff-input" [formControl]="editSectionControl" placeholder="Section title (optional)" />
+          <textarea class="ff-input chunk-editor__area" rows="6" [formControl]="editTextControl"></textarea>
+          <div class="chunk-editor__foot">
+            <span class="char-count" [class.char-count--warn]="(editTextControl.value?.length ?? 0) > 2500">
+              {{ editTextControl.value?.length ?? 0 }} chars
+              <span *ngIf="(editTextControl.value?.length ?? 0) > 2500"> · Long chunk may lose retrieval precision</span>
+            </span>
+            <div class="chunk-editor__btns">
+              <button class="ff-btn outline sm" (click)="cancelEdit()" [disabled]="savingChunkId === chunk.id">Cancel</button>
+              <button class="ff-btn primary sm"
+                      [disabled]="!editTextControl.value?.trim() || savingChunkId === chunk.id"
+                      (click)="saveChunk(chunk)">
+                <mat-icon [class.spinning]="savingChunkId === chunk.id">
+                  {{ savingChunkId === chunk.id ? 'sync' : 'auto_fix_high' }}
+                </mat-icon>
+                {{ savingChunkId === chunk.id ? 'Re-embedding…' : 'Save & Re-embed' }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>

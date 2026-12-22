@@ -1,0 +1,324 @@
+<div class="db-page">
+
+  <!-- ══════════════════════════════════════════════════════ GREETING BANNER -->
+  <div class="db-banner">
+    <div class="db-banner__inner">
+      <div class="db-banner__text">
+        <p class="db-banner__greeting">{{ greeting }}, {{ firstName }} 👋</p>
+        <h1 class="db-banner__workspace">{{ tenantName }}</h1>
+        <p class="db-banner__date">{{ today | date:'EEEE, MMMM d, y' }}</p>
+      </div>
+      <div class="db-banner__decoration" aria-hidden="true">
+        <div class="db-orb db-orb--1"></div>
+        <div class="db-orb db-orb--2"></div>
+        <div class="db-orb db-orb--3"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════════════════ LOADING SKELETON -->
+  <div *ngIf="loading" class="db-skeleton-wrap">
+    <div class="db-skeleton-row">
+      <div class="db-skeleton db-skeleton--stat" *ngFor="let i of [1,2,3,4,5,6]"></div>
+    </div>
+    <div class="db-skeleton-row">
+      <div class="db-skeleton db-skeleton--card"></div>
+      <div class="db-skeleton db-skeleton--card"></div>
+      <div class="db-skeleton db-skeleton--tall"></div>
+    </div>
+  </div>
+
+  <ng-container *ngIf="!loading && summary">
+
+    <!-- ══════════════════════════════════════════════════════ STAT STRIP -->
+    <div class="db-stats">
+
+      <div class="db-stat" routerLink="/ai">
+        <div class="db-stat__icon db-stat__icon--indigo">
+          <mat-icon>smart_toy</mat-icon>
+        </div>
+        <div class="db-stat__body">
+          <span class="db-stat__value">AI</span>
+          <span class="db-stat__label">Agent Hub</span>
+        </div>
+        <div class="db-stat__sub">
+          <span class="db-stat__chip db-stat__chip--green">Open</span>
+        </div>
+      </div>
+
+      <div class="db-stat" routerLink="/email">
+        <div class="db-stat__icon db-stat__icon--red">
+          <mat-icon>alternate_email</mat-icon>
+        </div>
+        <div class="db-stat__body">
+          <span class="db-stat__value">{{ formatNumber(summary.email.totalSent) }}</span>
+          <span class="db-stat__label">Emails sent</span>
+        </div>
+        <div class="db-stat__sub">
+          <span class="db-stat__chip db-stat__chip--blue">{{ summary.email.openRate | number:'1.0-1' }}% open</span>
+        </div>
+      </div>
+
+      <div class="db-stat" routerLink="/links">
+        <div class="db-stat__icon db-stat__icon--amber">
+          <mat-icon>link</mat-icon>
+        </div>
+        <div class="db-stat__body">
+          <span class="db-stat__value">{{ formatNumber(summary.links.totalClicks) }}</span>
+          <span class="db-stat__label">Link clicks</span>
+        </div>
+        <div class="db-stat__sub">
+          <span class="db-stat__chip db-stat__chip--amber">{{ summary.links.activeLinks }} active</span>
+        </div>
+      </div>
+
+      <div class="db-stat" routerLink="/settings/mcp-servers">
+        <div class="db-stat__icon db-stat__icon--green">
+          <mat-icon>hub</mat-icon>
+        </div>
+        <div class="db-stat__body">
+          <span class="db-stat__value">MCP</span>
+          <span class="db-stat__label">Tool Servers</span>
+        </div>
+        <div class="db-stat__sub">
+          <span class="db-stat__chip db-stat__chip--green">Manage</span>
+        </div>
+      </div>
+
+      <div class="db-stat" routerLink="/settings/members">
+        <div class="db-stat__icon db-stat__icon--cyan">
+          <mat-icon>group</mat-icon>
+        </div>
+        <div class="db-stat__body">
+          <span class="db-stat__value">{{ formatNumber(summary.members.total) }}</span>
+          <span class="db-stat__label">Members</span>
+        </div>
+        <div class="db-stat__sub">
+          <span class="db-stat__chip db-stat__chip--indigo">
+            {{ summary.members.admins }} admin{{ summary.members.admins !== 1 ? 's' : '' }}
+          </span>
+        </div>
+      </div>
+
+      <div class="db-stat" routerLink="/email">
+        <div class="db-stat__icon db-stat__icon--violet">
+          <mat-icon>campaign</mat-icon>
+        </div>
+        <div class="db-stat__body">
+          <span class="db-stat__value">{{ summary.email.campaigns }}</span>
+          <span class="db-stat__label">Campaigns</span>
+        </div>
+        <div class="db-stat__sub">
+          <span class="db-stat__chip db-stat__chip--green">{{ summary.email.activeCampaigns }} running</span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ══════════════════════════════════════════════════ QUICK ACTIONS -->
+    <section class="db-section">
+      <div class="db-section__header">
+        <h2 class="db-section__title">Quick actions</h2>
+      </div>
+      <div class="db-quick-grid">
+        <a
+          *ngFor="let action of quickActions; let i = index"
+          class="db-qa-card"
+          [routerLink]="action.route"
+          [style.--qa-color]="action.color"
+          [style.animation-delay]="(i * 0.04) + 's'"
+        >
+          <div class="db-qa-card__icon">
+            <mat-icon>{{ action.icon }}</mat-icon>
+          </div>
+          <div class="db-qa-card__text">
+            <span class="db-qa-card__label">{{ action.label }}</span>
+            <span class="db-qa-card__desc">{{ action.desc }}</span>
+          </div>
+          <mat-icon class="db-qa-card__arrow">arrow_forward</mat-icon>
+        </a>
+      </div>
+    </section>
+
+    <!-- ══════════════════════════════════════════════════ MAIN GRID -->
+    <div class="db-main-grid">
+
+      <!-- ── Left column ── -->
+      <div class="db-col db-col--left">
+
+        <!-- Email performance -->
+        <section class="db-widget">
+          <div class="db-widget__header">
+            <div class="db-widget__title-row">
+              <mat-icon class="db-widget__icon" style="color:#dc2626">alternate_email</mat-icon>
+              <h3 class="db-widget__title">Email performance</h3>
+            </div>
+            <a routerLink="/email" class="db-widget__link">Details</a>
+          </div>
+          <div class="db-email-stats">
+            <div class="db-email-stat">
+              <div class="db-email-stat__bar-wrap">
+                <div
+                  class="db-email-stat__bar db-email-stat__bar--open"
+                  [style.width.%]="summary.email.openRate"
+                ></div>
+              </div>
+              <div class="db-email-stat__labels">
+                <span>Open rate</span>
+                <span class="db-email-stat__pct">{{ summary.email.openRate | number:'1.0-1' }}%</span>
+              </div>
+            </div>
+            <div class="db-email-stat">
+              <div class="db-email-stat__bar-wrap">
+                <div
+                  class="db-email-stat__bar db-email-stat__bar--click"
+                  [style.width.%]="summary.email.clickRate"
+                ></div>
+              </div>
+              <div class="db-email-stat__labels">
+                <span>Click rate</span>
+                <span class="db-email-stat__pct">{{ summary.email.clickRate | number:'1.0-1' }}%</span>
+              </div>
+            </div>
+            <div class="db-email-kv-row">
+              <div class="db-kv">
+                <span class="db-kv__label">Sent today</span>
+                <span class="db-kv__val">{{ formatNumber(summary.email.sentToday) }}</span>
+              </div>
+              <div class="db-kv">
+                <span class="db-kv__label">Total sent</span>
+                <span class="db-kv__val">{{ formatNumber(summary.email.totalSent) }}</span>
+              </div>
+              <div class="db-kv">
+                <span class="db-kv__label">Campaigns</span>
+                <span class="db-kv__val">{{ summary.email.campaigns }}</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Top links -->
+        <section class="db-widget" *ngIf="summary.links.topLinks?.length">
+          <div class="db-widget__header">
+            <div class="db-widget__title-row">
+              <mat-icon class="db-widget__icon" style="color:#d97706">link</mat-icon>
+              <h3 class="db-widget__title">Top links</h3>
+            </div>
+            <a routerLink="/links" class="db-widget__link">All links</a>
+          </div>
+          <div class="db-links-list">
+            <div *ngFor="let link of summary.links.topLinks; let i = index" class="db-link-row">
+              <div class="db-link-row__rank">{{ i + 1 }}</div>
+              <div class="db-link-row__info">
+                <span class="db-link-row__title">{{ link.title }}</span>
+                <span class="db-link-row__short">{{ link.shortUrl }}</span>
+              </div>
+              <div class="db-link-row__clicks">
+                <mat-icon>touch_app</mat-icon>
+                {{ formatNumber(link.clicks) }}
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- ── Right column ── -->
+      <div class="db-col db-col--right">
+
+        <!-- Messages widget -->
+        <section class="db-widget" *ngIf="messages.length > 0">
+          <div class="db-widget__header">
+            <div class="db-widget__title-row">
+              <mat-icon class="db-widget__icon" style="color:#4338ca">chat_bubble_outline</mat-icon>
+              <h3 class="db-widget__title">Messages</h3>
+              <span class="db-widget__unread-badge" *ngIf="unreadMessages > 0">
+                {{ unreadMessages }}
+              </span>
+            </div>
+            <a routerLink="/messages" class="db-widget__link">Open inbox</a>
+          </div>
+          <div class="db-messages-list">
+            <a
+              *ngFor="let msg of messages"
+              routerLink="/messages"
+              class="db-msg-row"
+              [class.db-msg-row--unread]="!msg.isRead"
+            >
+              <div class="db-msg-row__avatar">{{ msg.senderName.charAt(0).toUpperCase() }}</div>
+              <div class="db-msg-row__body">
+                <div class="db-msg-row__top">
+                  <span class="db-msg-row__name">{{ msg.senderName }}</span>
+                  <span class="db-msg-row__time">{{ formatTime(msg.sentAt) }}</span>
+                </div>
+                <span class="db-msg-row__preview">{{ msg.preview }}</span>
+              </div>
+              <div class="db-msg-row__unread-dot" *ngIf="!msg.isRead"></div>
+            </a>
+          </div>
+        </section>
+
+        <!-- Notifications widget -->
+        <section class="db-widget">
+          <div class="db-widget__header">
+            <div class="db-widget__title-row">
+              <mat-icon class="db-widget__icon" style="color:#7c3aed">notifications_none</mat-icon>
+              <h3 class="db-widget__title">Notifications</h3>
+              <span class="db-widget__unread-badge" *ngIf="unreadNotifs > 0">
+                {{ unreadNotifs }}
+              </span>
+            </div>
+            <a routerLink="/notifications" class="db-widget__link">View all</a>
+          </div>
+          <div class="db-notif-list">
+            <a
+              *ngFor="let n of notifications"
+              routerLink="/notifications"
+              class="db-notif-row"
+              [class.db-notif-row--unread]="n.status === 'UNREAD'"
+            >
+              <div
+                class="db-notif-row__icon"
+                [style.background]="notifEventColor(n.eventType) + '14'"
+              >
+                <mat-icon [style.color]="notifEventColor(n.eventType)">
+                  {{ notifEventIcon(n.eventType) }}
+                </mat-icon>
+              </div>
+              <div class="db-notif-row__body">
+                <span class="db-notif-row__title">{{ n.title }}</span>
+                <span class="db-notif-row__time">{{ formatTime(n.createdAt) }}</span>
+              </div>
+              <div class="db-notif-row__dot" *ngIf="n.status === 'UNREAD'"></div>
+            </a>
+          </div>
+        </section>
+
+        <!-- Team members -->
+        <section class="db-widget" *ngIf="summary.members.recentJoined?.length">
+          <div class="db-widget__header">
+            <div class="db-widget__title-row">
+              <mat-icon class="db-widget__icon" style="color:#0891b2">group</mat-icon>
+              <h3 class="db-widget__title">Team</h3>
+            </div>
+            <a routerLink="/settings/members" class="db-widget__link">Manage</a>
+          </div>
+          <div class="db-members-list">
+            <div *ngFor="let m of summary.members.recentJoined" class="db-member-row">
+              <div class="db-member-row__avatar">{{ actorInitial(m.name) }}</div>
+              <div class="db-member-row__info">
+                <span class="db-member-row__name">{{ m.name }}</span>
+                <span class="db-member-row__email">{{ m.email }}</span>
+              </div>
+              <span class="db-role-badge" [class]="roleClass(m.role)">{{ m.role | titlecase }}</span>
+            </div>
+          </div>
+        </section>
+
+      </div>
+
+    </div>
+
+  </ng-container>
+
+</div>

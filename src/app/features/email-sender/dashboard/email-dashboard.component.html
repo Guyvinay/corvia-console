@@ -1,0 +1,136 @@
+<div class="email-page">
+
+  <!-- ── Topbar ── -->
+  <div class="page-topbar">
+    <h1 class="page-title">Email Sender</h1>
+    <div class="page-topbar__right">
+      <button class="ff-btn outline sm" (click)="goToAnalytics()">
+        <mat-icon>bar_chart</mat-icon>
+        Analytics
+      </button>
+      <button class="ff-btn outline sm" (click)="goToLogs()">
+        <mat-icon>history</mat-icon>
+        Email Logs
+      </button>
+      <button class="ff-btn outline sm" (click)="openRestrictions()">
+        <mat-icon>shield</mat-icon>
+        Restrictions
+      </button>
+      <button class="ff-btn outline sm" (click)="goToTemplates()">
+        <mat-icon>description</mat-icon>
+        Templates
+      </button>
+      <button class="ff-btn outline sm" (click)="openSendSingleEmail()">
+        <mat-icon>send</mat-icon>
+        Send Single Email
+      </button>
+      <button class="ff-btn primary" (click)="newCampaign()">
+        <mat-icon>add</mat-icon>
+        New campaign
+      </button>
+    </div>
+  </div>
+
+  <div class="page-body">
+
+    <!-- ── Stats row ── -->
+    <div class="stats-row">
+      <div class="stat-card">
+        <span class="stat-card__label">Total campaigns</span>
+        <span class="stat-card__value">{{ stats?.totalCampaigns ?? '—' }}</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-card__label">Emails sent</span>
+        <span class="stat-card__value">{{ (stats?.totalEmailsSent ?? 0) | number }}</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-card__label">Templates</span>
+        <span class="stat-card__value">{{ stats?.templatesCount ?? '—' }}</span>
+      </div>
+      <div class="stat-card stat-card--highlight">
+        <span class="stat-card__label">Eligible to send</span>
+        <span class="stat-card__value">{{ eligibleCount | number }}</span>
+        <button
+          class="send-now-btn"
+          (click)="sendFromElastic()"
+          [disabled]="sendingFromElastic || eligibleCount === 0"
+        >
+          <mat-spinner *ngIf="sendingFromElastic" diameter="12" />
+          <mat-icon *ngIf="!sendingFromElastic">send</mat-icon>
+          {{ sendingFromElastic ? 'Sending…' : 'Send all now' }}
+        </button>
+      </div>
+    </div>
+
+    <!-- ── Campaigns list ── -->
+    <div class="section-header" style="display:flex; justify-content:space-between; align-items:center;">
+      <span class="section-title">Recent campaigns</span>
+      <div *ngIf="selectedCampaignIds.size > 0">
+        <button class="ff-btn danger sm" (click)="deleteSelectedCampaigns()">
+          <mat-icon>delete</mat-icon> Delete selected ({{ selectedCampaignIds.size }})
+        </button>
+      </div>
+    </div>
+
+    <div *ngIf="loadingCampaigns" class="state-center">
+      <mat-spinner diameter="28" />
+    </div>
+
+    <div *ngIf="!loadingCampaigns && campaigns.length === 0" class="state-center">
+      <mat-icon class="state-icon">mark_email_unread</mat-icon>
+      <p class="state-title">No campaigns yet</p>
+      <p class="state-sub">Upload a CSV or extract emails from PDFs to get started.</p>
+      <button class="ff-btn primary sm" (click)="newCampaign()">
+        <mat-icon>add</mat-icon> Start first campaign
+      </button>
+    </div>
+
+    <div *ngIf="!loadingCampaigns && campaigns.length > 0" class="campaigns-table-card">
+      <table class="campaigns-table">
+        <thead>
+          <tr>
+            <th style="width:36px; text-align:center;">
+              <input type="checkbox" [checked]="isAllSelected" (change)="toggleSelectAll()" />
+            </th>
+            <th>Campaign</th>
+            <th>Template</th>
+            <th class="th-num">Total</th>
+            <th class="th-num">Sent</th>
+            <th class="th-num">Failed</th>
+            <th>Status</th>
+            <th>Date</th>
+            <th style="width:48px;"></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr
+            *ngFor="let c of campaigns; trackBy: trackById"
+            class="campaign-row"
+            (click)="openCampaign(c)"
+          >
+            <td style="text-align:center;" (click)="$event.stopPropagation()">
+              <input type="checkbox" [checked]="selectedCampaignIds.has(c.id)" (change)="toggleSelect(c.id, $event)" />
+            </td>
+            <td class="td-name">{{ c.name }}</td>
+            <td class="td-secondary">{{ c.templateName }}</td>
+            <td class="td-num">{{ c.totalEmails | number }}</td>
+            <td class="td-num td-sent">{{ c.sentEmails | number }}</td>
+            <td class="td-num td-failed">{{ c.failedEmails | number }}</td>
+            <td>
+              <span class="status-badge" [ngClass]="statusClass(c.status)">
+                {{ c.status | titlecase }}
+              </span>
+            </td>
+            <td class="td-secondary">{{ c.createdAt | date:'MMM d, y' }}</td>
+            <td class="td-action" (click)="$event.stopPropagation()">
+              <button class="icon-btn danger" title="Delete campaign" (click)="deleteCampaign(c, $event)" style="border:none; background:none; cursor:pointer; color:#ef4444;">
+                <mat-icon style="font-size:18px; width:18px; height:18px;">delete_outline</mat-icon>
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+</div>

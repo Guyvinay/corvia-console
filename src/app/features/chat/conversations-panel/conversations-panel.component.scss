@@ -1,0 +1,197 @@
+.chat-page {
+  display: flex;
+  height: 100%;
+  overflow: hidden;
+  background: var(--ff-bg);
+}
+
+// ── Conversations panel ───────────────────────────────────────────────────────
+.convo-panel {
+  width: 280px;
+  flex-shrink: 0;
+  border-right: 0.5px solid var(--ff-border);
+  background: var(--ff-surface);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transition: width 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+
+  &__head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 14px;
+    border-bottom: 0.5px solid var(--ff-border);
+    flex-shrink: 0;
+  }
+
+  &__title {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--ff-text-primary);
+    flex: 1;
+  }
+
+  /* ── Collapsed State ── */
+  &--collapsed {
+    width: 64px;
+
+    .convo-panel__head {
+      padding: 12px 6px;
+      justify-content: center;
+    }
+
+    .convo-item {
+      justify-content: center;
+      padding: 10px 6px;
+      border-left: none;
+
+      &__avatar {
+        position: relative;
+      }
+
+      &__dot {
+        position: absolute;
+        top: -1px;
+        right: -1px;
+        width: 8px;
+        height: 8px;
+        background: var(--ff-accent);
+        border: 1.5px solid var(--ff-surface);
+        border-radius: 50%;
+      }
+    }
+  }
+}
+
+// ── WS status dot ─────────────────────────────────────────────────────────────
+.ws-status { display: flex; align-items: center; }
+.ws-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  .status--connected    & { background: #16a34a; }
+  .status--connecting   & { background: #f59e0b; }
+  .status--disconnected & { background: var(--ff-border-hover); }
+  .status--error        & { background: #dc2626; }
+}
+
+.icon-btn {
+  width: 28px; height: 28px; border-radius: var(--r-md);
+  border: 0.5px solid var(--ff-border); background: none;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; color: var(--ff-text-secondary);
+  transition: background 0.1s;
+  &:hover { background: var(--ff-bg); color: var(--ff-text-primary); }
+  mat-icon { font-size: 16px; width: 16px; height: 16px; }
+}
+
+// ── Search ────────────────────────────────────────────────────────────────────
+.convo-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 12px 6px;
+  background: var(--ff-bg);
+  border: 0.5px solid var(--ff-border);
+  border-radius: var(--r-md);
+  padding: 6px 12px;
+  flex-shrink: 0;
+  transition: border-color 0.15s;
+  &:focus-within { border-color: var(--ff-accent-ring); }
+
+  &__icon { font-size: 15px; width: 15px; height: 15px; color: var(--ff-text-tertiary); flex-shrink: 0; }
+
+  &__input {
+    flex: 1; border: none; outline: none; background: transparent;
+    font-size: 13px; font-family: 'DM Sans', sans-serif;
+    color: var(--ff-text-primary);
+    &::placeholder { color: var(--ff-text-tertiary); }
+  }
+}
+
+// ── Empty state ───────────────────────────────────────────────────────────────
+.convo-empty {
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; flex: 1; gap: 10px;
+  padding: 32px 20px; text-align: center;
+  mat-icon { font-size: 36px; width: 36px; height: 36px; color: var(--ff-text-tertiary); }
+  p { font-size: 13px; color: var(--ff-text-secondary); margin: 0; }
+}
+
+// ── Conversations list ────────────────────────────────────────────────────────
+.convo-list { flex: 1; overflow-y: auto; }
+
+.convo-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 14px;
+  cursor: pointer;
+  border-bottom: 0.5px solid var(--ff-border);
+  transition: background 0.08s;
+  border-left: 2.5px solid transparent;
+
+  &:hover { background: var(--ff-bg); }
+
+  &--active {
+    background: var(--ff-accent-light);
+    border-left-color: var(--ff-accent);
+  }
+
+  &__avatar {
+    width: 36px; height: 36px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 500; flex-shrink: 0;
+  }
+
+  &__body { flex: 1; min-width: 0; }
+
+  &__name {
+    font-size: 13.5px; font-weight: 500; color: var(--ff-text-primary);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    margin-bottom: 2px;
+  }
+
+  &__preview {
+    font-size: 12px; color: var(--ff-text-secondary);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  &__meta {
+    display: flex; flex-direction: column; align-items: flex-end; gap: 4px;
+    flex-shrink: 0;
+  }
+
+  &__time { font-size: 10.5px; color: var(--ff-text-tertiary); white-space: nowrap; }
+
+  &__badge {
+    background: var(--ff-accent); color: #fff;
+    font-size: 10px; font-weight: 600;
+    border-radius: 10px; padding: 1px 6px;
+    min-width: 18px; text-align: center;
+  }
+}
+
+// ── Thread area ───────────────────────────────────────────────────────────────
+.thread-area {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--ff-bg);
+}
+
+.thread-empty {
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; flex: 1; gap: 12px; text-align: center; padding: 40px;
+
+  &__icon {
+    width: 52px; height: 52px; border-radius: 50%;
+    background: var(--ff-accent-light); display: flex;
+    align-items: center; justify-content: center;
+    mat-icon { font-size: 26px; width: 26px; height: 26px; color: var(--ff-accent); }
+  }
+
+  &__title { font-size: 15px; font-weight: 500; color: var(--ff-text-primary); margin: 0; }
+  &__sub   { font-size: 13px; color: var(--ff-text-secondary); margin: 0; max-width: 280px; line-height: 1.5; }
+}
+

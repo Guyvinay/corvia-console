@@ -1,0 +1,215 @@
+<div class="email-dialog">
+
+  <!-- Header -->
+  <div class="email-dialog__header">
+    <div class="email-dialog__icon">
+      <mat-icon>mail_outline</mat-icon>
+    </div>
+    <div class="email-dialog__head-text">
+      <h2 class="email-dialog__title">{{ isEdit ? 'Edit email provider' : 'Add email provider' }}</h2>
+      <p class="email-dialog__sub">Configure an outgoing email sender for notifications and templates</p>
+    </div>
+    <button mat-icon-button class="close-btn" (click)="close()">
+      <mat-icon>close</mat-icon>
+    </button>
+  </div>
+
+  <div class="email-dialog__body" [formGroup]="form">
+
+    <!-- ── Provider type selector ── -->
+    <div class="section-block" *ngIf="!isEdit">
+      <div class="section-label">Provider type</div>
+      <div class="preset-grid">
+        <button
+          *ngFor="let preset of presets"
+          type="button"
+          class="preset-btn"
+          [class.preset-btn--active]="selectedPreset.type === preset.type"
+          (click)="selectPreset(preset)"
+        >
+          <mat-icon [class]="'preset-icon preset-icon--' + preset.type.toLowerCase()">{{ preset.icon }}</mat-icon>
+          <span>{{ preset.label }}</span>
+        </button>
+      </div>
+    </div>
+
+    <hr class="ff-divider" *ngIf="!isEdit">
+
+    <!-- ── Basic settings ── -->
+    <div class="section-block">
+      <div class="section-label">Basic settings</div>
+
+      <div class="form-grid">
+        <div class="form-group form-group--span">
+          <label class="ff-label">Provider name <span class="req">*</span></label>
+          <input class="ff-input" formControlName="name" placeholder="e.g. Primary SMTP, Gmail Sender" autocomplete="off" />
+          <span class="field-hint">A friendly label to identify this configuration</span>
+          <span class="field-error" *ngIf="f['name'].invalid && f['name'].touched">Name is required.</span>
+        </div>
+
+        <div class="form-group">
+          <label class="ff-label">From address <span class="req">*</span></label>
+          <input class="ff-input" type="email" formControlName="fromAddress" placeholder="noreply@yourcompany.com" />
+          <span class="field-error" *ngIf="f['fromAddress'].invalid && f['fromAddress'].touched">Enter a valid email address.</span>
+        </div>
+
+        <div class="form-group">
+          <label class="ff-label">From name <span class="optional-tag">optional</span></label>
+          <input class="ff-input" formControlName="fromName" placeholder="Your Company" autocomplete="off" />
+          <span class="field-hint">Display name shown in recipients' email clients</span>
+        </div>
+      </div>
+    </div>
+
+    <hr class="ff-divider">
+
+    <!-- ── Connection settings ── -->
+    <div class="section-block">
+      <div class="section-label">Connection</div>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="ff-label">SMTP host <span class="req">*</span></label>
+          <input class="ff-input" formControlName="host" placeholder="smtp.example.com" autocomplete="off" />
+          <span class="field-error" *ngIf="f['host'].invalid && f['host'].touched">Host is required.</span>
+        </div>
+
+        <div class="form-group">
+          <label class="ff-label">Port <span class="req">*</span></label>
+          <input class="ff-input" type="number" formControlName="port" placeholder="587" />
+          <span class="field-hint">Common: 587 (TLS), 465 (SSL), 25 (plain)</span>
+          <span class="field-error" *ngIf="f['port'].invalid && f['port'].touched">Enter a valid port (1–65535).</span>
+        </div>
+
+        <div class="form-group">
+          <label class="ff-label">Username <span class="req">*</span></label>
+          <input class="ff-input" formControlName="username" placeholder="user@example.com" autocomplete="off" />
+          <span class="field-error" *ngIf="f['username'].invalid && f['username'].touched">Username is required.</span>
+        </div>
+
+        <div class="form-group">
+          <label class="ff-label">
+            Password
+            <span class="req" *ngIf="!isEdit">*</span>
+            <span class="optional-tag" *ngIf="isEdit">leave blank to keep existing</span>
+          </label>
+          <div class="input-eye-wrap">
+            <input
+              class="ff-input"
+              [type]="showPassword ? 'text' : 'password'"
+              formControlName="password"
+              placeholder="{{ isEdit ? '••••••••' : 'Enter password' }}"
+              autocomplete="new-password"
+            />
+            <button type="button" class="eye-btn" (click)="showPassword = !showPassword">
+              <mat-icon>{{ showPassword ? 'visibility_off' : 'visibility' }}</mat-icon>
+            </button>
+          </div>
+          <span class="field-hint" *ngIf="selectedPreset.type === 'GMAIL'">
+            For Gmail, use an App Password (not your account password).
+            <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener">Generate one →</a>
+          </span>
+          <span class="field-hint" *ngIf="selectedPreset.type === 'AWS_SES'">
+            Use your AWS SMTP credentials (IAM user with SES send permissions).
+          </span>
+          <span class="field-error" *ngIf="f['password'].invalid && f['password'].touched">Password is required for new providers.</span>
+        </div>
+      </div>
+    </div>
+
+    <hr class="ff-divider">
+
+    <!-- ── Security flags ── -->
+    <div class="section-block">
+      <div class="section-label">Security</div>
+
+      <div class="toggle-row">
+        <div class="toggle-row__text">
+          <div class="toggle-row__label">SMTP authentication</div>
+          <div class="toggle-row__desc"><code>mail.smtp.auth</code> — required for most modern servers</div>
+        </div>
+        <mat-slide-toggle formControlName="auth" color="primary" />
+      </div>
+
+      <div class="toggle-row">
+        <div class="toggle-row__text">
+          <div class="toggle-row__label">Enable STARTTLS</div>
+          <div class="toggle-row__desc"><code>mail.smtp.starttls.enable</code> — upgrades connection to TLS</div>
+        </div>
+        <mat-slide-toggle formControlName="startTls" color="primary" />
+      </div>
+
+      <div class="toggle-row">
+        <div class="toggle-row__text">
+          <div class="toggle-row__label">Require STARTTLS</div>
+          <div class="toggle-row__desc"><code>mail.smtp.starttls.required</code> — fail if server doesn't support TLS</div>
+        </div>
+        <mat-slide-toggle formControlName="startTlsRequired" color="primary" />
+      </div>
+    </div>
+
+    <!-- ── Advanced settings (collapsible) ── -->
+    <div class="advanced-toggle" (click)="showAdvanced = !showAdvanced">
+      <mat-icon>{{ showAdvanced ? 'expand_less' : 'expand_more' }}</mat-icon>
+      <span>Advanced settings</span>
+      <span class="advanced-toggle__sub">Timeouts, connection pooling</span>
+    </div>
+
+    <ng-container *ngIf="showAdvanced">
+      <div class="section-block">
+        <div class="section-label">Timeouts (milliseconds)</div>
+
+        <div class="form-grid form-grid--3">
+          <div class="form-group">
+            <label class="ff-label">Connection timeout</label>
+            <input class="ff-input" type="number" formControlName="connectionTimeout" placeholder="5000" />
+            <span class="field-hint"><code>mail.smtp.connectiontimeout</code></span>
+          </div>
+          <div class="form-group">
+            <label class="ff-label">Read timeout</label>
+            <input class="ff-input" type="number" formControlName="timeout" placeholder="5000" />
+            <span class="field-hint"><code>mail.smtp.timeout</code></span>
+          </div>
+          <div class="form-group">
+            <label class="ff-label">Write timeout</label>
+            <input class="ff-input" type="number" formControlName="writeTimeout" placeholder="5000" />
+            <span class="field-hint"><code>mail.smtp.writetimeout</code></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-block">
+        <div class="section-label">Connection pooling</div>
+
+        <div class="toggle-row">
+          <div class="toggle-row__text">
+            <div class="toggle-row__label">Enable connection pool</div>
+            <div class="toggle-row__desc"><code>mail.smtp.pool</code> — reuse connections for better performance under load</div>
+          </div>
+          <mat-slide-toggle formControlName="poolEnabled" color="primary" />
+        </div>
+
+        <div class="form-group" *ngIf="f['poolEnabled'].value" style="margin-top: 12px; max-width: 180px;">
+          <label class="ff-label">Pool size</label>
+          <input class="ff-input" type="number" formControlName="poolSize" placeholder="5" />
+          <span class="field-hint"><code>mail.smtp.pool.size</code></span>
+        </div>
+      </div>
+    </ng-container>
+
+  </div>
+
+  <!-- Footer -->
+  <div class="email-dialog__footer">
+    <button class="ff-btn ghost sm" (click)="close()">Cancel</button>
+    <button
+      class="ff-btn primary"
+      (click)="save()"
+      [disabled]="form.invalid || saving"
+    >
+      <mat-spinner *ngIf="saving" diameter="14" />
+      {{ saving ? 'Saving…' : (isEdit ? 'Save changes' : 'Add provider') }}
+    </button>
+  </div>
+
+</div>

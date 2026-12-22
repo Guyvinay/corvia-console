@@ -1,0 +1,81 @@
+<div class="search-page">
+
+  <!-- ── Search header ── -->
+  <div class="search-header">
+    <div class="search-box">
+      <mat-icon class="search-box__icon">manage_search</mat-icon>
+      <input
+        class="search-box__input"
+        placeholder="Search across your workspace…"
+        [formControl]="searchControl"
+        autocomplete="off"
+      />
+      <mat-spinner *ngIf="loading" diameter="16" class="search-box__spinner" />
+    </div>
+
+    <!-- Type filters -->
+    <div class="search-filters">
+      <button *ngFor="let et of entityTypes"
+              class="filter-chip"
+              [class.filter-chip--active]="activeTypes.includes(et.value)"
+              (click)="toggleType(et.value)">
+        <mat-icon>{{ et.icon }}</mat-icon>
+        {{ et.label }}
+      </button>
+    </div>
+  </div>
+
+  <!-- ── Results ── -->
+  <div class="search-body">
+
+    <!-- Empty state — nothing searched yet -->
+    <div *ngIf="!searched && !loading" class="search-empty">
+      <mat-icon>manage_search</mat-icon>
+      <p>Search across blog posts, records, audit logs, and documents</p>
+      <span>Results are ranked by semantic similarity — not just keyword match</span>
+    </div>
+
+    <!-- No results -->
+    <div *ngIf="searched && results.length === 0 && !loading" class="search-empty">
+      <mat-icon>search_off</mat-icon>
+      <p>No results found</p>
+      <span>Try different keywords or remove filters</span>
+    </div>
+
+    <!-- Results list -->
+    <div *ngIf="results.length > 0" class="results-meta">
+      {{ results.length }} results
+      <span class="results-meta__time">· {{ searchTimeMs }}ms</span>
+    </div>
+
+    <div class="results-list">
+      <div *ngFor="let r of results" class="result-card">
+
+        <div class="result-card__head">
+          <div class="result-card__type">
+            <mat-icon>{{ entityIcon(r.entityType) }}</mat-icon>
+            <span>{{ entityLabel(r.entityType) }}</span>
+          </div>
+          <div class="result-card__score"
+               [class]="'score--' + similarityClass(r.similarity)">
+            {{ similarityPercent(r.similarity) }}% match
+          </div>
+        </div>
+
+        <div class="result-card__title" *ngIf="r.title">{{ r.title }}</div>
+
+        <div class="result-card__snippet">{{ r.chunkText }}</div>
+
+        <div class="result-card__bar">
+          <div class="result-card__bar-fill"
+               [class]="'bar--' + similarityClass(r.similarity)"
+               [style.width.%]="similarityPercent(r.similarity)">
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+</div>

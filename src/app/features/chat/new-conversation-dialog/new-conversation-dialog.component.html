@@ -1,0 +1,46 @@
+<div class="dialog">
+  <div class="dialog__header">
+    <h2 class="dialog__title">New message</h2>
+    <button mat-icon-button class="dialog__close" (click)="close()">
+      <mat-icon>close</mat-icon>
+    </button>
+  </div>
+
+  <div class="dialog__search">
+    <mat-icon class="dialog__search-icon">search</mat-icon>
+    <input
+      class="dialog__search-input"
+      placeholder="Search by name or email…"
+      [formControl]="searchControl"
+      autocomplete="off"
+    />
+  </div>
+
+  <div class="dialog__body">
+
+    <div *ngIf="loading" class="state-center">
+      <mat-spinner diameter="24" />
+    </div>
+
+    <div *ngIf="!loading && filteredMembers.length === 0" class="state-center">
+      <p style="font-size:13px;color:var(--ff-text-secondary);margin:0;">No members found</p>
+    </div>
+
+    <div *ngIf="!loading && filteredMembers.length > 0" class="member-list">
+      <div
+        *ngFor="let member of filteredMembers"
+        class="member-row"
+        (click)="select(member)"
+      >
+        <div class="member-row__avatar">{{ initials(member) }}</div>
+        <div class="member-row__info">
+          <div class="member-row__name">{{ member.name }}</div>
+          <div class="member-row__email">{{ member.email }}</div>
+        </div>
+        <!-- <div class="member-row__role">{{ member.role | titlecase }}</div> -->
+        <div class="member-row__role">{{'admin' | titlecase }}</div>
+      </div>
+    </div>
+
+  </div>
+</div>

@@ -1,0 +1,383 @@
+<div class="kb-page">
+
+  <!-- ── Top Bar ── -->
+  <header class="kb-header">
+    <div class="kb-header__left">
+      <div class="kb-tabs">
+        <button class="kb-tab" [class.kb-tab--active]="activeTab === 'ask'" (click)="activeTab = 'ask'">
+          <mat-icon>forum</mat-icon>
+          <span>Ask Knowledge</span>
+        </button>
+        <button class="kb-tab" [class.kb-tab--active]="activeTab === 'library'" (click)="activeTab = 'library'">
+          <mat-icon [class.spinning]="processingDocs.length > 0">
+            {{ processingDocs.length > 0 ? 'sync' : 'library_books' }}
+          </mat-icon>
+          <span>Library</span>
+          <span class="kb-tab__count" *ngIf="!processingDocs.length">{{ documents.length }}</span>
+          <span class="kb-tab__count kb-tab__count--busy" *ngIf="processingDocs.length">
+            {{ overallEmbedProgress > 0 ? overallEmbedProgress + '%' : processingDocs.length }}
+          </span>
+        </button>
+      </div>
+    </div>
+
+    <div class="kb-header__right">
+      <ng-container *ngIf="activeTab === 'ask'">
+        <!-- Model Selector -->
+        <button class="model-btn" [matMenuTriggerFor]="modelMenu" matTooltip="Switch AI Model">
+          <mat-icon>{{ modelIcon(selectedModel) }}</mat-icon>
+          <span>{{ selectedModel?.name || 'Select Model' }}</span>
+          <mat-icon>expand_more</mat-icon>
+        </button>
+        <mat-menu #modelMenu="matMenu" xPosition="before">
+          <div class="menu-sec">Local Models</div>
+          <button mat-menu-item *ngFor="let m of localModels" (click)="onSelectModel(m)">
+            <mat-icon>{{ modelIcon(m) }}</mat-icon>
+            <span>{{ m.name }}</span>
+            <mat-icon *ngIf="selectedModel?.id === m.id" style="margin-left:auto">check</mat-icon>
+          </button>
+          <div class="menu-sec">Cloud Models</div>
+          <button mat-menu-item *ngFor="let m of cloudModels" (click)="onSelectModel(m)">
+            <mat-icon>{{ modelIcon(m) }}</mat-icon>
+            <span>{{ m.name }}</span>
+            <mat-icon *ngIf="selectedModel?.id === m.id" style="margin-left:auto">check</mat-icon>
+          </button>
+        </mat-menu>
+
+        <div *ngIf="totalTokens > 0" class="tokens-pill">
+          <mat-icon>bolt</mat-icon>
+          <span>{{ totalTokens | number }} tokens</span>
+        </div>
+
+        <button class="icon-btn" (click)="newChat()" matTooltip="New Q&A">
+          <mat-icon>edit_square</mat-icon>
+        </button>
+      </ng-container>
+
+      <button class="ff-btn primary sm" (click)="openUploadDialog()">
+        <mat-icon>upload_file</mat-icon>
+        <span>Upload Docs</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Live Indexing Progress Banner (visible across both Ask & Library tabs) -->
+  <div *ngIf="processingDocs.length > 0" class="indexing-banner">
+    <mat-icon class="spinning">sync</mat-icon>
+    <div class="indexing-banner__info">
+      <div class="indexing-banner__text">
+        Indexing <strong>{{ processingDocs[0].title }}</strong>
+        <span *ngIf="processingDocs.length > 1"> (+{{ processingDocs.length - 1 }} more)</span>
+        — {{ progressLabel(processingDocs[0]) }}
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill"
+             [class.progress-fill--indeterminate]="!processingDocs[0].totalChunks"
+             [style.width.%]="processingDocs[0].totalChunks ? (processingDocs[0].embedProgress ?? 0) : 35"></div>
+      </div>
+    </div>
+    <button *ngIf="activeTab === 'ask'" class="indexing-banner__link" (click)="activeTab = 'library'">
+      View Library
+    </button>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════════ -->
+  <!-- VIEW 1: ASK KNOWLEDGE                                                 -->
+  <!-- ══════════════════════════════════════════════════════════════════════ -->
+  <div *ngIf="activeTab === 'ask'" class="ask-layout">
+
+    <div class="ask-main">
+      <!-- RBAC Scope Filter Bar -->
+      <div class="scope-bar">
+        <span class="scope-bar__label">
+          <mat-icon>verified_user</mat-icon>
+          Scope:
+        </span>
+        <button class="scope-chip"
+                [class.scope-chip--active]="selectedScopeCollectionIds.length === 0"
+                (click)="clearScope()">
+          All Authorized ({{ readyDocCount }})
+        </button>
+        <button *ngFor="let col of collections"
+                class="scope-chip"
+                [class.scope-chip--active]="selectedScopeCollectionIds.includes(col.id)"
+                (click)="toggleScopeCollection(col.id)"
+                [matTooltip]="visibilityLabel(col)">
+          <span class="col-dot" [style.background]="col.color"></span>
+          {{ col.name }}
+        </button>
+      </div>
+
+      <!-- Messages -->
+      <div class="message-list" #messageList>
+        <div *ngIf="messages.length === 0" class="ask-empty">
+          <div class="ask-empty__icon"><mat-icon>menu_book</mat-icon></div>
+          <h3>Enterprise Knowledge Assistant</h3>
+          <p>
+            Ask questions across policies, guides, and collections you are authorized to access.
+            Answers include verifiable source citations.
+          </p>
+          <div class="ask-chips">
+            <button class="ai-chip" (click)="applyPrompt('Summarize the key policies in our knowledge base')">
+              Summarize key policies
+            </button>
+            <button class="ai-chip" (click)="applyPrompt('What onboarding steps or requirements are documented?')">
+              Onboarding requirements
+            </button>
+            <button class="ai-chip" (click)="applyPrompt('List important deadlines, limits, or compliance rules')">
+              Compliance & deadlines
+            </button>
+          </div>
+        </div>
+
+        <div *ngFor="let msg of messages" class="msg-row"
+             [class.msg-row--user]="msg.role === 'USER'"
+             [class.msg-row--asst]="msg.role === 'ASSISTANT'">
+
+          <div *ngIf="msg.role === 'ASSISTANT'" class="msg-avatar msg-avatar--ai">
+            <mat-icon>menu_book</mat-icon>
+          </div>
+
+          <div class="msg-content">
+            <div class="bubble"
+                 [class.bubble--user]="msg.role === 'USER'"
+                 [class.bubble--asst]="msg.role === 'ASSISTANT'">
+              <span *ngIf="msg.content" class="markdown-body" [innerHTML]="msg.content | markdown"></span>
+              <span *ngIf="msg.streaming && !msg.content" class="thinking">
+                <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+              </span>
+              <span *ngIf="msg.streaming && msg.content" class="cursor">▍</span>
+            </div>
+
+            <!-- Citations Strip -->
+            <div *ngIf="msg.role === 'ASSISTANT' && msg.citations?.length" class="citations-bar">
+              <button *ngFor="let c of msg.citations"
+                      class="citation-pill"
+                      [class.citation-pill--active]="activeCitation === c"
+                      (click)="openCitation(c)">
+                <span class="citation-pill__idx">{{ c.index }}</span>
+                <span class="citation-pill__title">{{ c.title }}</span>
+                <span *ngIf="c.pageNumber" class="citation-pill__pg">p.{{ c.pageNumber }}</span>
+              </button>
+            </div>
+
+            <div class="msg-meta">
+              <span>{{ formatTime(msg.timestamp) }}</span>
+              <span *ngIf="msg.totalTokens"> · {{ msg.totalTokens | number }} tokens</span>
+            </div>
+          </div>
+
+          <div *ngIf="msg.role === 'USER'" class="msg-avatar msg-avatar--user">You</div>
+        </div>
+      </div>
+
+      <!-- Input -->
+      <div class="input-area">
+        <div class="input-wrap">
+          <textarea class="input-box" rows="1"
+                    placeholder="Ask anything across your authorized knowledge base…"
+                    [formControl]="inputControl"
+                    (keydown)="onKeydown($event)"
+                    (input)="$any($event.target).style.height='auto'; $any($event.target).style.height=$any($event.target).scrollHeight+'px'"></textarea>
+          <button *ngIf="streaming" class="ff-btn primary sm" (click)="chatService.stopStreaming()">
+            <mat-icon>stop</mat-icon>
+          </button>
+          <button *ngIf="!streaming" class="ff-btn primary sm"
+                  [disabled]="!inputControl.value?.trim()" (click)="send()">
+            <mat-icon>arrow_upward</mat-icon>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Evidence Side Panel -->
+    <aside *ngIf="activeCitation" class="evidence-panel">
+      <div class="evidence-panel__head">
+        <div>
+          <span class="evidence-badge">Source [{{ activeCitation.index }}]</span>
+          <h4>{{ activeCitation.title }}</h4>
+          <div class="evidence-panel__sub">
+            {{ activeCitation.filename }}
+            <span *ngIf="activeCitation.pageNumber"> · Page {{ activeCitation.pageNumber }}</span>
+            <span *ngIf="activeCitation.sectionTitle"> · {{ activeCitation.sectionTitle }}</span>
+          </div>
+        </div>
+        <button class="icon-btn" (click)="closeCitation()"><mat-icon>close</mat-icon></button>
+      </div>
+      <div class="evidence-panel__body">
+        <div class="evidence-score">Relevance: {{ (activeCitation.score * 100) | number:'1.0-0' }}%</div>
+        <div class="evidence-snippet">{{ activeCitation.snippet }}</div>
+      </div>
+      <div class="evidence-panel__foot">
+        <button class="ff-btn outline sm" (click)="downloadDocument(activeCitation.documentId, activeCitation.filename)">
+          <mat-icon>download</mat-icon>
+          Download Original
+        </button>
+      </div>
+    </aside>
+
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════════ -->
+  <!-- VIEW 2: KNOWLEDGE LIBRARY (COLLECTIONS & RBAC)                        -->
+  <!-- ══════════════════════════════════════════════════════════════════════ -->
+  <div *ngIf="activeTab === 'library'" class="library-layout">
+
+    <!-- Left Collections Sidebar -->
+    <aside class="collections-pane">
+      <div class="collections-pane__head">
+        <span>Collections</span>
+        <button class="icon-btn" matTooltip="New Collection" (click)="openCollectionDialog()">
+          <mat-icon>add</mat-icon>
+        </button>
+      </div>
+
+      <div class="collections-list">
+        <div class="col-item" [class.col-item--active]="libraryCollectionId === null && !inspectedDocument"
+             (click)="selectLibraryCollection(null)">
+          <mat-icon>folder_copy</mat-icon>
+          <div class="col-item__body">
+            <div class="col-item__name">All Accessible</div>
+            <div class="col-item__meta">{{ documents.length }} documents</div>
+          </div>
+        </div>
+
+        <div *ngFor="let col of collections" class="col-item"
+             [class.col-item--active]="libraryCollectionId === col.id && !inspectedDocument"
+             (click)="selectLibraryCollection(col.id)">
+          <span class="col-dot col-dot--lg" [style.background]="col.color"></span>
+          <div class="col-item__body">
+            <div class="col-item__name">{{ col.name }}</div>
+            <div class="col-item__meta">
+              <mat-icon class="vis-mini">{{ visibilityIcon(col.visibility) }}</mat-icon>
+              {{ visibilityLabel(col) }} · {{ col.documentCount }}
+            </div>
+          </div>
+          <div *ngIf="col.canManage" class="col-item__actions" (click)="$event.stopPropagation()">
+            <button class="mini-btn" matTooltip="Edit Collection & Permissions" (click)="openCollectionDialog(col)">
+              <mat-icon>tune</mat-icon>
+            </button>
+            <button class="mini-btn" matTooltip="Delete Collection" (click)="deleteCollection($event, col)">
+              <mat-icon>delete_outline</mat-icon>
+            </button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Documents Pane (or Chunk Explorer when inspecting a doc) -->
+    <section class="docs-pane"
+             [class.docs-pane--drag]="isDragOver && !inspectedDocument"
+             (dragover)="$event.preventDefault(); isDragOver = !inspectedDocument"
+             (dragleave)="isDragOver = false"
+             (drop)="!inspectedDocument && onLibraryDrop($event)">
+
+      <app-chunk-explorer
+        *ngIf="inspectedDocument; else docsListView"
+        [document]="inspectedDocument"
+        (close)="inspectedDocument = null"
+        (chunksChanged)="loadKnowledgeData()" />
+
+      <ng-template #docsListView>
+      <div class="docs-toolbar">
+        <div class="docs-search">
+          <mat-icon>search</mat-icon>
+          <input [formControl]="librarySearch" placeholder="Filter documents by title, filename, or tag…" />
+        </div>
+        <div class="status-pills">
+          <button *ngFor="let st of ['ALL', 'PUBLISHED', 'DRAFT', 'ARCHIVED']"
+                  class="status-pill"
+                  [class.status-pill--active]="libraryStatusFilter === st"
+                  (click)="libraryStatusFilter = $any(st)">
+            {{ st === 'ALL' ? 'All' : (st | titlecase) }}
+          </button>
+        </div>
+      </div>
+
+      <div *ngIf="uploading" class="upload-banner">Uploading & queueing documents for indexing…</div>
+
+      <div *ngIf="filteredDocuments.length === 0" class="docs-empty">
+        <mat-icon>cloud_upload</mat-icon>
+        <p>No documents match this view</p>
+        <span>Drag & drop PDF, DOCX, Markdown, TXT, or CSV files here, or click "Upload Docs".</span>
+      </div>
+
+      <div class="docs-list">
+        <div *ngFor="let doc of filteredDocuments" class="doc-card">
+          <div class="doc-card__ext">{{ fileExtension(doc.originalFilename) }}</div>
+
+          <div class="doc-card__main">
+            <div class="doc-card__top">
+              <span class="doc-card__title">{{ doc.title }}</span>
+              <span class="badge-pill" [class]="'badge-pill--' + doc.status.toLowerCase()">{{ doc.status }}</span>
+              <span class="acl-pill">
+                <mat-icon>{{ visibilityIcon(doc.visibility) }}</mat-icon>
+                {{ visibilityLabel(doc) }}
+              </span>
+            </div>
+            <div class="doc-card__sub">
+              <span>{{ doc.originalFilename }}</span>
+              <span *ngIf="doc.collectionName"> · {{ doc.collectionName }}</span>
+              <span *ngIf="doc.fileSizeBytes"> · {{ formatSize(doc.fileSizeBytes) }}</span>
+              <span *ngIf="doc.pageCount"> · {{ doc.pageCount }}pp</span>
+              <button *ngIf="doc.chunkCount" class="chunks-link" matTooltip="Inspect & edit chunks"
+                      (click)="inspectChunks(doc)">
+                · {{ doc.chunkCount }} chunks
+              </button>
+            </div>
+            <div *ngIf="doc.tags?.length" class="doc-tags">
+              <span *ngFor="let t of doc.tags" class="tag-chip">#{{ t }}</span>
+            </div>
+          </div>
+
+          <div class="doc-card__status" [class]="'embed--' + doc.embedStatus.toLowerCase()"
+               [matTooltip]="doc.embedError || doc.embedStatus">
+            <div class="doc-progress-wrap" *ngIf="doc.embedStatus === 'PENDING' || doc.embedStatus === 'PROCESSING'; else staticEmbedStatus">
+              <div class="doc-progress-top">
+                <mat-icon class="spinning">sync</mat-icon>
+                <span>{{ progressLabel(doc) }}</span>
+              </div>
+              <div class="progress-track progress-track--sm">
+                <div class="progress-fill"
+                     [class.progress-fill--indeterminate]="!doc.totalChunks"
+                     [style.width.%]="doc.totalChunks ? (doc.embedProgress ?? 0) : 35"></div>
+              </div>
+            </div>
+            <ng-template #staticEmbedStatus>
+              <mat-icon>{{ embedIcon(doc.embedStatus) }}</mat-icon>
+              <span>{{ doc.embedStatus === 'DONE' ? 'Indexed' : (doc.embedStatus | titlecase) }}</span>
+            </ng-template>
+          </div>
+
+          <div class="doc-card__actions">
+            <button class="mini-btn" matTooltip="Inspect & Edit Chunks" (click)="inspectChunks(doc)">
+              <mat-icon>segment</mat-icon>
+            </button>
+            <button class="mini-btn" matTooltip="Download" (click)="downloadDocument(doc.id, doc.originalFilename)">
+              <mat-icon>download</mat-icon>
+            </button>
+            <ng-container *ngIf="doc.canManage">
+              <button class="mini-btn" matTooltip="Permissions & Metadata" (click)="openEditDocumentDialog(doc)">
+                <mat-icon>admin_panel_settings</mat-icon>
+              </button>
+              <button class="mini-btn"
+                      [matTooltip]="doc.status === 'PUBLISHED' ? 'Unpublish to Draft' : 'Publish'"
+                      (click)="togglePublish(doc)">
+                <mat-icon>{{ doc.status === 'PUBLISHED' ? 'unpublished' : 'publish' }}</mat-icon>
+              </button>
+              <button class="mini-btn" matTooltip="Re-index" (click)="reindexDocument(doc)">
+                <mat-icon>refresh</mat-icon>
+              </button>
+              <button class="mini-btn danger" matTooltip="Delete" (click)="deleteDocument(doc)">
+                <mat-icon>delete_outline</mat-icon>
+              </button>
+            </ng-container>
+          </div>
+        </div>
+      </div>
+      </ng-template>
+
+    </section>
+  </div>
+
+</div>

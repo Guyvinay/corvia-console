@@ -1,0 +1,256 @@
+<div class="ai-thread">
+
+  <!-- ── Header ── -->
+  <div class="thread-header">
+    <div class="thread-header__left">
+      <mat-icon class="thread-header__mode-icon">{{ modeIcon(currentMode) }}</mat-icon>
+      <span class="thread-header__mode">{{ modeLabel(currentMode) }}</span>
+      <span class="thread-header__badge">{{ modeDescription(currentMode) }}</span>
+    </div>
+    <!-- <app-mode-selector
+      [current]="currentMode"
+      (modeChange)="onModeChange($event)"
+    /> -->
+    <!-- MCP Microservices & Tools Status -->
+    <button *ngIf="currentMode === 'ASSISTANT'"
+            class="mcp-status-btn"
+            [class.mcp-status-btn--connected]="(mcpStatus?.connectedServers ?? 0) > 0"
+            (click)="openMcpModal()"
+            matTooltip="Connected MCP Microservices & Discovered Tools">
+      <span class="mcp-status-dot" [class.mcp-status-dot--connected]="(mcpStatus?.connectedServers ?? 0) > 0"></span>
+      <mat-icon class="mcp-status-btn__icon">hub</mat-icon>
+      <span class="mcp-status-btn__text">
+        MCP Tools
+        <span *ngIf="mcpStatus" class="mcp-status-btn__count">
+          ({{ mcpStatus.connectedServers }}/{{ mcpStatus.totalConfiguredServers }})
+        </span>
+      </span>
+    </button>
+
+    <!-- Model Selector Trigger -->
+    <button class="model-selector-btn" [matMenuTriggerFor]="modelMenu" matTooltip="Switch AI Model">
+      <mat-icon class="model-selector-btn__icon">{{ modelIcon(selectedModel) }}</mat-icon>
+      <span class="model-selector-btn__name">{{ selectedModel?.name || 'Select Model' }}</span>
+      <span *ngIf="selectedModel?.badge" class="model-selector-btn__badge">{{ compactBadge(selectedModel?.badge) }}</span>
+      <mat-icon class="model-selector-btn__arrow">expand_more</mat-icon>
+    </button>
+
+    <!-- Compact Model Dropdown Menu -->
+    <mat-menu #modelMenu="matMenu" xPosition="before" class="model-dropdown-menu">
+      <ng-template matMenuContent>
+        <div class="model-menu-section" (click)="$event.stopPropagation()">
+          <span class="model-menu-section__title">Local Models</span>
+        </div>
+
+        <button mat-menu-item *ngFor="let m of localModels" (click)="onSelectModel(m)" class="compact-model-item" [matTooltip]="m.description || ''" matTooltipPosition="left">
+          <mat-icon class="model-item-icon">{{ modelIcon(m) }}</mat-icon>
+          <span class="model-item-name">{{ m.name }}</span>
+          <span *ngIf="m.badge" class="model-chip"
+                [class.model-chip--fast]="m.badge.toLowerCase().includes('fast')"
+                [class.model-chip--thinking]="m.badge.toLowerCase().includes('thinking')"
+                [class.model-chip--tools]="m.badge.toLowerCase().includes('tool')">{{ compactBadge(m.badge) }}</span>
+          <mat-icon *ngIf="selectedModel?.id === m.id" class="model-item-check">check</mat-icon>
+        </button>
+
+        <div class="model-menu-divider"></div>
+
+        <div class="model-menu-section" (click)="$event.stopPropagation()">
+          <span class="model-menu-section__title">Cloud Models</span>
+        </div>
+
+        <button mat-menu-item *ngFor="let m of cloudModels" (click)="onSelectModel(m)" class="compact-model-item" [matTooltip]="m.description || ''" matTooltipPosition="left">
+          <mat-icon class="model-item-icon">{{ modelIcon(m) }}</mat-icon>
+          <span class="model-item-name">{{ m.name }}</span>
+          <span *ngIf="m.badge" class="model-chip model-chip--cloud">{{ compactBadge(m.badge) }}</span>
+          <span *ngIf="!m.available" class="model-chip model-chip--key">No Key</span>
+          <mat-icon *ngIf="selectedModel?.id === m.id" class="model-item-check">check</mat-icon>
+        </button>
+      </ng-template>
+    </mat-menu>
+
+    <!-- Total Tokens Burned in Conversation -->
+    <div *ngIf="conversationTotalTokens > 0"
+         class="conversation-tokens-pill"
+         [matTooltip]="'Total burned in this chat: ' + (conversationPromptTokens | number) + ' in • ' + (conversationCompletionTokens | number) + ' out'">
+      <mat-icon class="tokens-icon">bolt</mat-icon>
+      <span>{{ conversationTotalTokens | number }} tokens</span>
+    </div>
+
+    <button class="icon-btn" (click)="newChat()" matTooltip="New conversation">
+      <mat-icon>edit_square</mat-icon>
+    </button>
+  </div>
+
+  <!-- ── Messages ── -->
+  <div class="message-list" #messageList>
+
+    <!-- Empty / welcome state -->
+    <div *ngIf="messages.length === 0" class="ai-welcome">
+      <div class="ai-welcome__icon">
+        <mat-icon>smart_toy</mat-icon>
+      </div>
+      <h2 class="ai-welcome__title">Formix AI</h2>
+
+      <ng-container *ngIf="currentMode === 'ASSISTANT'; else generalChatWelcome">
+        <p class="ai-welcome__sub">
+          I can look things up in your workspace — manage users, members,<br>
+          records, forms, audit activity, notifications, short URLs, and more.
+        </p>
+
+        <div class="ai-welcome__chips">
+          <button *ngFor="let qa of quickActions"
+                  class="ai-chip"
+                  (click)="applyQuickAction(qa.prompt)"
+                  [matTooltip]="qa.prompt">
+            <mat-icon class="ai-chip__icon">{{ qa.icon }}</mat-icon>
+            <span>{{ qa.label }}</span>
+          </button>
+        </div>
+
+        <div class="ai-welcome__mcp-pill" *ngIf="mcpStatus" (click)="openMcpModal()">
+          <span class="mcp-status-dot mcp-status-dot--connected"></span>
+          <span>{{ mcpStatus.connectedServers }} MCP microservices connected &bull; {{ mcpStatus.totalDiscoveredTools }} workspace tools active</span>
+          <mat-icon class="ai-welcome__mcp-pill-arrow">arrow_forward</mat-icon>
+        </div>
+      </ng-container>
+
+      <ng-template #generalChatWelcome>
+        <p class="ai-welcome__sub">
+          Just chat — no workspace data lookups here.<br>
+          Need your data? Switch to <strong>Assistant</strong> in the sidebar.
+        </p>
+      </ng-template>
+    </div>
+
+    <!-- Message list -->
+    <ng-container *ngFor="let msg of messages; trackBy: trackByMsg">
+      <div class="msg-row"
+           [class.msg-row--user]="msg.role === 'USER'"
+           [class.msg-row--asst]="msg.role === 'ASSISTANT'">
+
+        <!-- ASSISTANT avatar -->
+        <div *ngIf="msg.role === 'ASSISTANT'" class="msg-avatar msg-avatar--ai">
+          <mat-icon>smart_toy</mat-icon>
+        </div>
+
+        <div class="msg-content">
+
+          <!-- Autonomous Tool Chaining & Stepper -->
+          <div *ngIf="msg.toolCalls?.length" class="tool-calls">
+            <app-tool-indicator
+              [toolCalls]="msg.toolCalls"
+              [isStreaming]="msg.streaming"
+            />
+          </div>
+
+          <!-- Bubble -->
+          <div class="bubble"
+               [class.bubble--user]="msg.role === 'USER'"
+               [class.bubble--asst]="msg.role === 'ASSISTANT'">
+            <div
+              *ngIf="msg.content"
+              class="markdown-body"
+              [innerHTML]="msg.content | markdown">
+            </div>
+            <!-- Streaming cursor / thinking status -->
+            <span *ngIf="msg.streaming && !msg.content" class="bubble__thinking">
+              <span *ngIf="hasActiveTool(msg)" class="thinking-task-label">Processing microservice response…</span>
+              <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+            </span>
+            <span *ngIf="msg.streaming && msg.content" class="cursor">▍</span>
+          </div>
+
+          <div class="msg-footer">
+            <span class="msg-time">{{ formatTime(msg.timestamp) }}</span>
+            <span *ngIf="msg.totalTokens"
+                  class="msg-tokens-pill"
+                  [matTooltip]="'Prompt: ' + (msg.promptTokens | number) + ' in • Completion: ' + (msg.completionTokens | number) + ' out'">
+              <mat-icon class="msg-tokens-icon">bolt</mat-icon>
+              <span>{{ msg.totalTokens | number }} tokens</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- USER avatar -->
+        <div *ngIf="msg.role === 'USER'" class="msg-avatar msg-avatar--user">
+          You
+        </div>
+
+      </div>
+    </ng-container>
+
+  </div>
+
+  <!-- ── Input area ── -->
+  <div class="input-area">
+
+    <!-- Active Voice Command Banner -->
+    <div *ngIf="isListening" class="voice-listening-banner">
+      <div class="listening-left">
+        <span class="voice-pulse-ring"></span>
+        <span class="listening-text">Listening to your voice… Speak your prompt</span>
+      </div>
+      <div class="listening-actions">
+        <button type="button" class="voice-action-btn voice-action-btn--stop" (click)="toggleVoiceRecording()">
+          <mat-icon>stop</mat-icon>
+          <span>Done speaking</span>
+        </button>
+        <button type="button" class="voice-action-btn voice-action-btn--send" (click)="stopVoiceAndSend()" [disabled]="!canSend">
+          <mat-icon>send</mat-icon>
+          <span>Send now</span>
+        </button>
+      </div>
+    </div>
+
+    <div
+      class="input-wrap"
+      [class.input-wrap--focused]="inputControl.dirty"
+      [class.input-wrap--listening]="isListening"
+    >
+      <textarea
+        class="input-box"
+        placeholder="Ask anything or use voice…"
+        rows="1"
+        [formControl]="inputControl"
+        (keydown)="onKeydown($event)"
+        (input)="$any($event.target).style.height = 'auto'; $any($event.target).style.height = $any($event.target).scrollHeight + 'px'"
+      ></textarea>
+
+      <div class="input-actions">
+        <!-- Voice Command Button -->
+        <button
+          *ngIf="voiceSupported"
+          type="button"
+          class="voice-mic-btn"
+          [class.voice-mic-btn--active]="isListening"
+          (click)="toggleVoiceRecording()"
+          [title]="isListening ? 'Click to stop listening' : 'Voice command'"
+        >
+          <mat-icon>{{ isListening ? 'mic' : 'mic_none' }}</mat-icon>
+        </button>
+
+        <!-- Stop streaming -->
+        <button *ngIf="streaming"
+                class="ff-btn primary sm"
+                (click)="stop()">
+          <mat-icon>stop</mat-icon>
+          Stop
+        </button>
+
+        <!-- Send -->
+        <button *ngIf="!streaming"
+                class="ff-btn primary sm"
+                [disabled]="!canSend"
+                (click)="send()">
+          <mat-icon>arrow_upward</mat-icon>
+        </button>
+      </div>
+    </div>
+
+    <div class="input-hint">
+      Enter to send · Shift+Enter for new line · Mic for voice command
+    </div>
+
+  </div>
+
+</div>

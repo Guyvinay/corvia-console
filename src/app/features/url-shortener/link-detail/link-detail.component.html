@@ -1,0 +1,273 @@
+<div class="detail-page">
+
+  <!-- ── Topbar ── -->
+  <div class="detail-topbar">
+    <div class="detail-topbar__left">
+      <button class="back-btn" (click)="goBack()"><mat-icon>arrow_back</mat-icon></button>
+      <nav class="breadcrumb">
+        <span class="breadcrumb__link" (click)="goBack()">Links</span>
+        <mat-icon class="breadcrumb__sep">chevron_right</mat-icon>
+        <span class="breadcrumb__current">{{ link?.shortUrl ?? 'Analytics' }}</span>
+      </nav>
+    </div>
+    <div class="detail-topbar__right" *ngIf="link">
+      <button class="ff-btn outline sm" (click)="openEdit()" matTooltip="Edit link settings & targeting">
+        <mat-icon>edit</mat-icon> Edit link
+      </button>
+      <button class="ff-btn outline sm" (click)="toggleStatus()" [disabled]="link.status === 'EXPIRED'">
+        <mat-icon>{{ link.status === 'ACTIVE' ? 'pause' : 'play_arrow' }}</mat-icon>
+        {{ link.status === 'ACTIVE' ? 'Pause' : 'Resume' }}
+      </button>
+      <button class="ff-btn outline sm" (click)="copyShortUrl()">
+        <mat-icon>content_copy</mat-icon> Copy link
+      </button>
+      <a class="ff-btn primary sm" [href]="link.shortUrl" target="_blank" rel="noopener">
+        <mat-icon>open_in_new</mat-icon> Test short link
+      </a>
+    </div>
+  </div>
+
+  <!-- ── Loading / error ── -->
+  <div *ngIf="loading" class="state-center"><mat-spinner diameter="28" /></div>
+  <div *ngIf="!loading && error" class="state-center">
+    <mat-icon style="color:#dc2626;font-size:32px;width:32px;height:32px;">error_outline</mat-icon>
+    <p>{{ error }}</p>
+    <button class="ff-btn outline sm" (click)="link && load(link.id)">Retry</button>
+  </div>
+
+  <!-- ── Content ── -->
+  <div *ngIf="!loading && link && analytics" class="detail-body">
+
+    <!-- ── Link Header Card ── -->
+    <div class="info-card">
+      <div class="info-card__head">
+        <div>
+          <div class="info-card__short">
+            {{ link.shortUrl }}
+            <mat-icon *ngIf="link.isPasswordProtected" style="font-size: 16px; width: 16px; height: 16px; color: #d97706; margin-left: 6px;" matTooltip="Passcode Protected">lock</mat-icon>
+          </div>
+          <div class="info-card__original" [title]="link.originalUrl">{{ link.originalUrl }}</div>
+        </div>
+        <div class="info-card__right">
+          <span class="status-badge" [ngClass]="statusClass(link.status)">
+            {{ link.status | titlecase }}
+          </span>
+          <span *ngIf="link.tag" class="link-tag">{{ link.tag }}</span>
+        </div>
+      </div>
+
+      <!-- Performance Badges Row -->
+      <div style="display: flex; gap: 12px; margin-top: 12px; flex-wrap: wrap; align-items: center;">
+        <span style="background: #e0e7ff; color: #4338ca; border-radius: 9999px; padding: 4px 12px; font-size: 11.5px; font-weight: 600; display: inline-flex; align-items: center; gap: 4px;">
+          <mat-icon style="font-size: 14px; width: 14px; height: 14px;">pie_chart</mat-icon>
+          {{ uniqueClickRate }}% Unique Visitors
+        </span>
+        <span *ngIf="peakClickDay" style="background: #fef3c7; color: #92400e; border-radius: 9999px; padding: 4px 12px; font-size: 11.5px; font-weight: 600; display: inline-flex; align-items: center; gap: 4px;">
+          <mat-icon style="font-size: 14px; width: 14px; height: 14px;">bolt</mat-icon>
+          Peak: {{ peakClickDay.date | date:'MMM d' }} ({{ peakClickDay.clicks }} clicks)
+        </span>
+        <span *ngIf="link.isPasswordProtected" style="background: #fef3c7; color: #78350f; border-radius: 9999px; padding: 4px 12px; font-size: 11.5px; font-weight: 600; display: inline-flex; align-items: center; gap: 4px;">
+          <mat-icon style="font-size: 14px; width: 14px; height: 14px;">lock</mat-icon>
+          Passcode Protected
+        </span>
+      </div>
+
+      <!-- Max Clicks Progress Bar -->
+      <div *ngIf="link.maxClicks" style="margin-top: 14px; background: #f9fafb; padding: 10px 12px; border-radius: 8px; border: 1px solid #e5e7eb;">
+        <div style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 4px;">
+          <span>Max Click Usage Capping</span>
+          <span>{{ link.totalClicks | number }} / {{ link.maxClicks | number }} clicks ({{ maxClickPercent }}%)</span>
+        </div>
+        <div style="width: 100%; height: 6px; background: #e5e7eb; border-radius: 3px; overflow: hidden;">
+          <div style="height: 100%; background: #4f46e5; border-radius: 3px;" [style.width]="maxClickPercent + '%'"></div>
+        </div>
+      </div>
+
+      <div style="margin-top: 16px; padding-top: 16px; border-top: 1px solid #f3f4f6; display: flex; align-items: center; justify-content: space-between;">
+        <div style="display: flex; align-items: center; gap: 16px;">
+          <img [src]="qrCodeUrl" alt="QR Code" style="width: 80px; height: 80px; border-radius: 8px; border: 1px solid #e5e7eb; background: #fff; padding: 4px;" />
+          <div>
+            <div style="font-weight: 600; font-size: 13.5px; color: #111827;">QR Code</div>
+            <div style="font-size: 12px; color: #6b7280; margin-bottom: 6px;">Scan to open on mobile devices</div>
+            <a class="ff-btn outline sm" [href]="qrCodeUrl" target="_blank" download="qrcode.png">
+              <mat-icon>download</mat-icon> Download PNG
+            </a>
+          </div>
+        </div>
+        <div class="info-card__meta" style="text-align: right;">
+          <div>Created {{ link.createdAt | date:'mediumDate' }}</div>
+          <div *ngIf="link.expiresAt">Expires {{ link.expiresAt | date:'mediumDate' }}</div>
+          <div>Created by {{ link.createdBy }}</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Link Configuration & Targeting Overview ── -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px;">
+
+      <!-- Smart Traffic Routing Card -->
+      <div style="background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px;">
+        <div style="font-weight: 600; font-size: 13.5px; color: #111827; margin-bottom: 10px; display: flex; align-items: center; gap: 6px;">
+          <mat-icon style="color: #4f46e5; font-size: 18px; width: 18px; height: 18px;">alt_route</mat-icon>
+          Smart Traffic Routing
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px; font-size: 12px;">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span style="color: #6b7280; display: inline-flex; align-items: center; gap: 4px;">
+              <mat-icon style="font-size: 14px; width: 14px; height: 14px; color: #4b5563;">phone_iphone</mat-icon> iOS Target URL:
+            </span>
+            <span style="font-weight: 600; color: #111827;">{{ link.iosUrl ? link.iosUrl : 'Default URL' }}</span>
+          </div>
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span style="color: #6b7280; display: inline-flex; align-items: center; gap: 4px;">
+              <mat-icon style="font-size: 14px; width: 14px; height: 14px; color: #4b5563;">adb</mat-icon> Android Target URL:
+            </span>
+            <span style="font-weight: 600; color: #111827;">{{ link.androidUrl ? link.androidUrl : 'Default URL' }}</span>
+          </div>
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span style="color: #6b7280; display: inline-flex; align-items: center; gap: 4px;">
+              <mat-icon style="font-size: 14px; width: 14px; height: 14px; color: #4b5563;">public</mat-icon> Country Geo Rules:
+            </span>
+            <span style="font-weight: 600; color: #111827;">{{ parsedGeoRules ? (parsedGeoRules | keyvalue).length + ' rule(s)' : 'None' }}</span>
+          </div>
+          <div *ngIf="parsedGeoRules" style="margin-top: 4px; display: flex; flex-wrap: wrap; gap: 4px;">
+            <span *ngFor="let rule of parsedGeoRules | keyvalue" style="background: #f3f4f6; color: #374151; padding: 2px 6px; border-radius: 4px; font-family: monospace;">
+              {{ rule.key }}: {{ rule.value }}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- OpenGraph Social Preview Card -->
+      <div style="background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px;">
+        <div style="font-weight: 600; font-size: 13.5px; color: #111827; margin-bottom: 10px; display: flex; align-items: center; gap: 6px;">
+          <mat-icon style="color: #0284c7; font-size: 18px; width: 18px; height: 18px;">share</mat-icon>
+          OpenGraph Social Card Preview
+        </div>
+        <div *ngIf="link.ogTitle || link.ogDescription || link.ogImage" style="border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden; background: #f9fafb;">
+          <img *ngIf="link.ogImage" [src]="link.ogImage" style="width: 100%; height: 90px; object-fit: cover;" />
+          <div style="padding: 8px 10px;">
+            <div style="font-weight: 700; font-size: 12px; color: #111827;">{{ link.ogTitle || 'Default Social Title' }}</div>
+            <div style="font-size: 11px; color: #6b7280; margin-top: 2px;">{{ link.ogDescription || 'Default description snippet' }}</div>
+          </div>
+        </div>
+        <div *ngIf="!link.ogTitle && !link.ogDescription && !link.ogImage" style="font-size: 12px; color: #9ca3af; font-style: italic;">
+          No custom OpenGraph card configured. Default page metadata will be fetched by social crawlers.
+        </div>
+      </div>
+
+      <!-- UTM Parameters Card -->
+      <div style="background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px;">
+        <div style="font-weight: 600; font-size: 13.5px; color: #111827; margin-bottom: 10px; display: flex; align-items: center; gap: 6px;">
+          <mat-icon style="color: #059669; font-size: 18px; width: 18px; height: 18px;">campaign</mat-icon>
+          UTM Campaign Tracking
+        </div>
+        <div *ngIf="(utmParams | keyvalue).length > 0" style="display: flex; flex-direction: column; gap: 6px;">
+          <div *ngFor="let param of utmParams | keyvalue" style="display: flex; justify-content: space-between; font-size: 12px;">
+            <span style="color: #6b7280; font-family: monospace;">{{ param.key }}:</span>
+            <span style="font-weight: 600; color: #047857;">{{ param.value }}</span>
+          </div>
+        </div>
+        <div *ngIf="(utmParams | keyvalue).length === 0" style="font-size: 12px; color: #9ca3af; font-style: italic;">
+          No UTM campaign tracking parameters attached to this link.
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ── Stats row ── -->
+    <div class="stats-row">
+      <div class="stat-card">
+        <span class="stat-card__label">Total clicks</span>
+        <span class="stat-card__value">{{ analytics.totalClicks | number }}</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-card__label">Unique clicks</span>
+        <span class="stat-card__value">{{ analytics.uniqueClicks | number }}</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-card__label">Period</span>
+        <span class="stat-card__value">{{ selectedDays }}d</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-card__label">Avg. / day</span>
+        <span class="stat-card__value">{{ (analytics.totalClicks / selectedDays) | number:'1.0-1' }}</span>
+      </div>
+    </div>
+
+    <!-- ── Click chart + breakdowns ── -->
+    <div class="analytics-grid">
+
+      <!-- Clicks over time (last 14 days) -->
+      <div class="chart-card">
+        <div class="chart-card__head">
+          <span class="chart-card__title">Clicks over time</span>
+          <div class="day-chips">
+            <button
+              *ngFor="let d of dayOptions"
+              class="day-chip"
+              [class.day-chip--active]="selectedDays === d"
+              (click)="changeDays(d)"
+            >{{ d }}d</button>
+          </div>
+        </div>
+        <div class="bar-chart">
+          <div *ngFor="let pt of recentDays" class="bar-col" [title]="pt.date + ': ' + pt.clicks + ' clicks'">
+            <div class="bar-col__bar-wrap">
+              <div class="bar-col__bar" [style.height]="barWidth(pt.clicks)"></div>
+            </div>
+            <div class="bar-col__label">{{ pt.date | date:'d' }}</div>
+          </div>
+          <div *ngIf="recentDays.length === 0" class="chart-empty">
+            <span>No data for this period</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Breakdowns -->
+      <div class="breakdown-col">
+
+        <!-- Top referrers -->
+        <div class="breakdown-card">
+          <div class="breakdown-card__title">Top referrers</div>
+          <div *ngFor="let r of analytics.topReferrers" class="breakdown-row">
+            <span class="breakdown-row__label">{{ r.source || 'Direct' }}</span>
+            <div class="breakdown-row__bar-wrap">
+              <div class="breakdown-row__bar" [style.width]="barWidth(r.count)"></div>
+            </div>
+            <span class="breakdown-row__val">{{ r.count | number }}</span>
+          </div>
+          <div *ngIf="analytics.topReferrers.length === 0" class="breakdown-empty">No data</div>
+        </div>
+
+        <!-- Top countries -->
+        <div class="breakdown-card">
+          <div class="breakdown-card__title">Top countries</div>
+          <div *ngFor="let c of analytics.topCountries" class="breakdown-row">
+            <span class="breakdown-row__label">{{ c.country || 'Unknown' }}</span>
+            <div class="breakdown-row__bar-wrap">
+              <div class="breakdown-row__bar" [style.width]="barWidth(c.count)"></div>
+            </div>
+            <span class="breakdown-row__val">{{ c.count | number }}</span>
+          </div>
+          <div *ngIf="analytics.topCountries.length === 0" class="breakdown-empty">No data</div>
+        </div>
+
+        <!-- Devices -->
+        <div class="breakdown-card">
+          <div class="breakdown-card__title">Devices</div>
+          <div *ngFor="let d of analytics.deviceBreakdown" class="breakdown-row">
+            <span class="breakdown-row__label">{{ d.device }}</span>
+            <div class="breakdown-row__bar-wrap">
+              <div class="breakdown-row__bar" [style.width]="barWidth(d.count)"></div>
+            </div>
+            <span class="breakdown-row__val">{{ d.count | number }}</span>
+          </div>
+          <div *ngIf="analytics.deviceBreakdown.length === 0" class="breakdown-empty">No data</div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</div>

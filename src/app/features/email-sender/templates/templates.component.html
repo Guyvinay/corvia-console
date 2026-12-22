@@ -1,0 +1,315 @@
+<div class="templates-page">
+
+  <!-- ── Topbar ── -->
+  <div class="detail-topbar">
+    <div class="detail-topbar__left">
+      <button class="back-btn" (click)="goBack()"><mat-icon>arrow_back</mat-icon></button>
+      <nav class="breadcrumb">
+        <span class="breadcrumb__link" (click)="goBack()">Email Sender</span>
+        <mat-icon class="breadcrumb__sep">chevron_right</mat-icon>
+        <span class="breadcrumb__current">Email templates</span>
+      </nav>
+    </div>
+    <div class="detail-topbar__right">
+      <button class="ff-btn primary sm" (click)="startNew()">
+        <mat-icon>add</mat-icon>
+        New template
+      </button>
+    </div>
+  </div>
+
+  <div class="templates-body">
+
+    <!-- ── Left: template list ── -->
+    <aside
+      class="template-list"
+      [class.template-list--collapsed]="isCollapsed"
+      [class.template-list--resizing]="isResizing"
+      [style.width.px]="isCollapsed ? COLLAPSED_WIDTH : listWidth"
+    >
+      <div class="template-list__header">
+        <span class="template-list__title" *ngIf="!isCollapsed">Templates ({{ templates.length }})</span>
+        <button mat-icon-button class="template-list__toggle-btn" (click)="toggleCollapse()" [matTooltip]="isCollapsed ? 'Expand Templates' : 'Collapse Templates'" matTooltipPosition="right">
+          <mat-icon>{{ isCollapsed ? 'chevron_right' : 'chevron_left' }}</mat-icon>
+        </button>
+      </div>
+
+      <div *ngIf="loading" class="list-loading"><mat-spinner diameter="22" /></div>
+
+      <div *ngIf="!loading && templates.length === 0 && !creating" class="list-empty">
+        <mat-icon>description</mat-icon>
+        <p *ngIf="!isCollapsed">No templates yet</p>
+        <button class="ff-btn primary sm" (click)="startNew()" [matTooltip]="'Create first template'" matTooltipPosition="right">
+          <mat-icon>add</mat-icon> <span *ngIf="!isCollapsed">Create first</span>
+        </button>
+      </div>
+
+      <!-- New template item -->
+      <div *ngIf="creating" class="template-item template-item--active" [matTooltip]="isCollapsed ? 'New template (Draft)' : ''" matTooltipPosition="right">
+        <mat-icon class="template-item__icon" *ngIf="isCollapsed">description</mat-icon>
+        <div class="template-item__content" *ngIf="!isCollapsed">
+          <div class="template-item__name">New template</div>
+          <div class="template-item__meta">Draft · Unsaved</div>
+        </div>
+      </div>
+
+      <div
+        *ngFor="let t of templates"
+        class="template-item"
+        [class.template-item--active]="selectedTemplate?.id === t.id"
+        (click)="selectTemplate(t)"
+        [matTooltip]="isCollapsed ? t.name : ''"
+        matTooltipPosition="right"
+      >
+        <mat-icon class="template-item__icon" *ngIf="isCollapsed">description</mat-icon>
+        <div class="template-item__content" *ngIf="!isCollapsed">
+          <div class="template-item__name">{{ t.name }}</div>
+          <div class="template-item__meta">
+            <span class="var-badge" *ngIf="t.category && t.category !== 'CUSTOM'">{{ t.category }}</span>
+            <span class="var-badge" *ngIf="!t.category || t.category === 'CUSTOM'">{{ t.variables?.length || 0 }} vars</span>
+            <span>· {{ t.updatedAt | date:'MMM d' }}</span>
+          </div>
+        </div>
+        <button *ngIf="!isCollapsed" class="template-item__delete" title="Delete template" (click)="deleteTemplate(t, $event)">
+          <mat-icon>delete_outline</mat-icon>
+        </button>
+      </div>
+
+      <!-- Drag Resizer Handle -->
+      <div
+        *ngIf="!isCollapsed"
+        class="template-list__resizer"
+        (mousedown)="onResizeStart($event)"
+        (dblclick)="resetWidth($event)"
+        title="Drag to resize, double-click to reset"
+      ></div>
+    </aside>
+
+    <!-- ── Right: editor + preview ── -->
+    <div class="editor-area" *ngIf="isEditing" [formGroup]="templateForm">
+
+      <!-- Editor pane -->
+      <div class="editor-pane">
+        <div class="pane-head">
+          <span class="pane-title">{{ creating ? 'New template' : 'Edit template' }}</span>
+          <div class="pane-actions">
+            <button
+              *ngIf="selectedTemplate"
+              class="ff-btn-danger sm"
+              (click)="deleteTemplate(selectedTemplate)"
+            >
+              <mat-icon>delete_outline</mat-icon> Delete
+            </button>
+            <button
+              class="ff-btn primary sm"
+              (click)="save()"
+              [disabled]="templateForm.invalid || saving"
+            >
+              <mat-spinner *ngIf="saving" diameter="13" />
+              {{ saving ? 'Saving…' : creating ? 'Create' : 'Save changes' }}
+            </button>
+          </div>
+        </div>
+
+        <div class="editor-fields">
+          <div class="form-group-row">
+            <div class="form-group flex-1">
+              <label class="ff-label">Template name <span class="req">*</span></label>
+              <input class="ff-input" formControlName="name" placeholder="e.g. Tenant Welcome Email" autocomplete="off" />
+              <span class="field-error" *ngIf="f['name'].invalid && f['name'].touched">Required.</span>
+            </div>
+
+            <div class="form-group flex-1">
+              <label class="ff-label">Assigned System Event / Category</label>
+              <select class="ff-input select-input" formControlName="category">
+                <option *ngFor="let cat of SYSTEM_CATEGORIES" [value]="cat.key">{{ cat.label }}</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="ff-label">Subject line <span class="req">*</span></label>
+            <input class="ff-input" formControlName="subject" placeholder="Hello {{'contactName'}}, welcome to {{'organizationName'}}" autocomplete="off" />
+            <span class="field-hint">Use <code>{{ '{{variable}}' }}</code> for dynamic values.</span>
+          </div>
+
+          <!-- Quick Variable Toolbar -->
+          <div class="variable-toolbar">
+            <span class="variable-toolbar__label"><mat-icon>data_object</mat-icon> Click to insert variable:</span>
+            <div class="variable-chips">
+              <button
+                type="button"
+                *ngFor="let sysVar of SYSTEM_VARIABLES"
+                class="var-insert-btn"
+                (click)="insertVariable(sysVar)"
+                [title]="'Insert {{' + sysVar + '}}'"
+              >
+                + {{ '{{' + sysVar + '}}' }}
+              </button>
+            </div>
+          </div>
+
+          <!-- Editor Header with Mode Tabs -->
+          <div class="form-group form-group--grow">
+            <div class="body-label-row">
+              <div class="editor-mode-switch">
+                <button
+                  type="button"
+                  class="mode-btn"
+                  [class.mode-btn--active]="editorMode === 'code'"
+                  (click)="setEditorMode('code')"
+                >
+                   HTML Code
+                </button>
+                <button
+                  type="button"
+                  class="mode-btn"
+                  [class.mode-btn--active]="editorMode === 'visual'"
+                  (click)="setEditorMode('visual')"
+                >
+                  Visual Editor
+                </button>
+              </div>
+
+              <div *ngIf="detectedVars.length > 0" class="detected-vars">
+                <span class="detected-vars__label">Detected in Body:</span>
+                <span *ngFor="let v of detectedVars" class="var-chip">{{ '{{' + v + '}}' }}</span>
+              </div>
+            </div>
+
+            <!-- Formatting Toolbar (Visual Mode) -->
+            <div *ngIf="editorMode === 'visual'" class="formatting-toolbar">
+              <button type="button" title="Bold" (click)="execFormat('bold')"><mat-icon>format_bold</mat-icon></button>
+              <button type="button" title="Italic" (click)="execFormat('italic')"><mat-icon>format_italic</mat-icon></button>
+              <button type="button" title="Underline" (click)="execFormat('underline')"><mat-icon>format_underlined</mat-icon></button>
+              <span class="tb-sep"></span>
+              <button type="button" title="Heading 2" (click)="execFormat('formatBlock', '<h2>')">H2</button>
+              <button type="button" title="Heading 3" (click)="execFormat('formatBlock', '<h3>')">H3</button>
+              <button type="button" title="Paragraph" (click)="execFormat('formatBlock', '<p>')">P</button>
+              <span class="tb-sep"></span>
+              <button type="button" title="Bullet List" (click)="execFormat('insertUnorderedList')"><mat-icon>format_list_bulleted</mat-icon></button>
+              <button type="button" title="Numbered List" (click)="execFormat('insertOrderedList')"><mat-icon>format_list_numbered</mat-icon></button>
+              <span class="tb-sep"></span>
+              <button type="button" title="Remove Format" (click)="execFormat('removeFormat')"><mat-icon>format_clear</mat-icon></button>
+            </div>
+
+            <!-- Visual Editor Container -->
+            <div
+              *ngIf="editorMode === 'visual'"
+              id="visual-editor-container"
+              class="visual-editor"
+              contenteditable="true"
+              (input)="onVisualInput($event)"
+            ></div>
+
+            <!-- HTML Code Textarea Mode -->
+            <textarea
+              *ngIf="editorMode === 'code'"
+              id="body-editor-textarea"
+              class="ff-input body-editor"
+              formControlName="bodyHtml"
+              placeholder="<p>Dear {{'contactName'}},</p>&#10;&#10;<p>Welcome to {{'organizationName'}}…</p>"
+              spellcheck="false"
+            ></textarea>
+          </div>
+
+          <!-- Attachments section -->
+          <div class="form-group attachment-section">
+            <label class="ff-label">Attachments</label>
+
+            <!-- Uploaded files chip list -->
+            <div *ngIf="uploadedAttachments.length > 0" class="file-chips-wrap">
+              <div *ngFor="let a of uploadedAttachments; let i = index" class="file-chip">
+                <mat-icon class="file-chip__icon">attach_file</mat-icon>
+                <span class="file-chip__name">{{ a.fileName }}</span>
+                <button type="button" class="file-chip__remove" title="Remove attachment" (click)="removeUploadedAttachment(i); $event.stopPropagation()">
+                  <mat-icon>close</mat-icon>
+                </button>
+              </div>
+            </div>
+
+            <!-- Drop zone for new files -->
+            <div
+              class="drop-zone"
+              [class.drop-zone--active]="dragOver"
+              [class.drop-zone--has-files]="selectedFiles.length > 0"
+              (dragover)="onDragOver($event)"
+              (dragleave)="onDragLeave()"
+              (drop)="onDrop($event)"
+              (click)="fileInput.click()"
+            >
+              <input #fileInput type="file" multiple (change)="onFileInput($event)" style="display:none" />
+              <mat-icon class="drop-zone__icon">
+                {{ selectedFiles.length > 0 ? 'check_circle' : 'cloud_upload' }}
+              </mat-icon>
+              <p class="drop-zone__primary">
+                {{ selectedFiles.length > 0
+                  ? selectedFiles.length + ' file(s) selected'
+                  : 'Drop files here or click to browse attachments' }}
+              </p>
+            </div>
+
+            <!-- Selected files list before upload -->
+            <div *ngIf="selectedFiles.length > 0" class="file-list">
+              <div *ngFor="let f of selectedFiles; let i = index" class="file-item">
+                <mat-icon class="file-item__icon">description</mat-icon>
+                <span class="file-item__name">{{ f.name }}</span>
+                <button class="file-item__remove" (click)="removeFile(i); $event.stopPropagation()">
+                  <mat-icon>close</mat-icon>
+                </button>
+              </div>
+
+              <button class="ff-btn secondary sm" (click)="uploadFiles()">
+                <mat-icon>upload</mat-icon> Upload attachments
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Preview pane -->
+      <div class="preview-pane">
+        <div class="pane-head">
+          <span class="pane-title">Live preview</span>
+          <span class="pane-hint">Edit sample values below to preview live substitution</span>
+        </div>
+
+        <!-- Sample data inputs -->
+        <div *ngIf="detectedVars.length > 0" class="sample-inputs">
+          <div *ngFor="let v of detectedVars" class="sample-row">
+            <span class="sample-row__var">{{ '{{' + v + '}}' }}</span>
+            <input
+              class="ff-input sample-row__input"
+              [value]="sampleData[v] || ''"
+              (input)="setSampleValue(v, $any($event.target).value)"
+              [placeholder]="'Sample ' + v"
+            />
+          </div>
+        </div>
+
+        <!-- Subject preview -->
+        <div class="preview-subject">
+          <span class="preview-subject__label">Subject:</span>
+          <span class="preview-subject__text">{{ previewSubject }}</span>
+        </div>
+
+        <!-- Body preview with DomSanitizer bypassing security for full inline CSS styling -->
+        <div class="preview-body">
+          <div *ngIf="previewHtml" class="preview-body__html" [innerHTML]="safePreviewHtml"></div>
+          <div *ngIf="!previewHtml" class="preview-body__empty">
+            <mat-icon>preview</mat-icon>
+            <p>Start typing in the editor to see a live preview here.</p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- No template selected -->
+    <div class="no-selection" *ngIf="!isEditing && !loading">
+      <mat-icon>description</mat-icon>
+      <p>Select a template to edit, or create a new one.</p>
+    </div>
+
+  </div>
+</div>

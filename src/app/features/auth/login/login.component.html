@@ -1,0 +1,304 @@
+<div class="login-page">
+
+  <!-- Left panel — branding -->
+  <div class="login-brand">
+    <div class="brand-content">
+      <div class="brand-logo">
+        <svg width="28" height="28" viewBox="0 0 16 16" fill="none">
+          <rect x="2" y="2" width="5" height="5" rx="1" fill="#818cf8" />
+          <rect x="9" y="2" width="5" height="5" rx="1" fill="#c7d2fe" />
+          <rect x="2" y="9" width="5" height="5" rx="1" fill="#c7d2fe" />
+          <rect x="9" y="9" width="5" height="5" rx="1" fill="#818cf8" />
+        </svg>
+        <span class="brand-logo__name">Formix</span>
+      </div>
+
+      <div class="brand-headline">
+        <h1>Build forms.<br />Collect records.<br />Move fast.</h1>
+        <p>A dynamic form platform built for modern teams — create fields, build forms, and let the schema handle
+          itself.</p>
+      </div>
+
+      <div class="brand-features">
+        <div class="brand-feature" *ngFor="let f of features">
+          <div class="brand-feature__icon">
+            <mat-icon style="font-size: 18px; width: 18px; height: 18px; color: #818cf8;">{{ f.icon }}</mat-icon>
+          </div>
+          <div class="brand-feature__text">
+            <strong>{{ f.title }}</strong>
+            <span>{{ f.desc }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right panel -->
+  <div class="login-form-panel">
+    <div class="login-card" [class.login-card--wide]="mode === 'tenant'">
+
+      <!-- Mode tabs -->
+      <div class="mode-tabs" *ngIf="mode === 'login' || mode === 'register' || mode === 'tenant'">
+        <button class="mode-tab" [class.mode-tab--active]="mode === 'login'"    (click)="setMode('login')">Sign in</button>
+        <button class="mode-tab" [class.mode-tab--active]="mode === 'register'" (click)="setMode('register')">Create account</button>
+        <button class="mode-tab mode-tab--tenant" [class.mode-tab--active]="mode === 'tenant'" (click)="setMode('tenant')">
+          <mat-icon style="font-size: 14px; width: 14px; height: 14px; vertical-align: middle; margin-right: 4px;">corporate_fare</mat-icon> Request tenant
+        </button>
+      </div>
+
+      <!-- ═══ LOGIN ═══ -->
+      <ng-container *ngIf="mode === 'login'">
+        <div class="login-card__header">
+          <h2 class="login-card__title">Welcome back</h2>
+          <p class="login-card__sub">Sign in to your workspace</p>
+        </div>
+
+        <form [formGroup]="form" (ngSubmit)="login()" novalidate>
+          <div class="field-group">
+            <label class="field-label">Email address</label>
+            <div class="input-wrapper" [class.input-wrapper--error]="f['email'].invalid && f['email'].touched">
+              <mat-icon class="input-icon">mail_outline</mat-icon>
+              <input class="field-input" type="email" formControlName="email" placeholder="you@company.com"/>
+            </div>
+            <div class="field-error" *ngIf="f['email'].invalid && f['email'].touched">Enter a valid email.</div>
+          </div>
+          <div class="field-group">
+            <div class="field-label-row">
+              <label class="field-label">Password</label>
+              <a href="javascript:void(0)" class="forgot-link" (click)="setMode('forgot')">Forgot password?</a>
+            </div>
+            <div class="input-wrapper" [class.input-wrapper--error]="f['password'].invalid && f['password'].touched">
+              <mat-icon class="input-icon">lock_outline</mat-icon>
+              <input class="field-input" [type]="showPass ? 'text' : 'password'" formControlName="password"/>
+              <button type="button" class="eye-btn" (click)="showPass=!showPass">
+                <mat-icon>{{ showPass ? 'visibility_off' : 'visibility' }}</mat-icon>
+              </button>
+            </div>
+          </div>
+          <button class="submit-btn" type="submit" [disabled]="form.invalid || loading">
+            <mat-spinner *ngIf="loading" diameter="16"/>
+            <span>{{ loading ? 'Signing in…' : 'Sign in' }}</span>
+          </button>
+        </form>
+
+        <div class="divider"><span class="divider__line"></span><span class="divider__text">or continue with</span><span class="divider__line"></span></div>
+
+        <div class="oauth-buttons">
+          <button class="oauth-btn" (click)="loginWithGoogle()" [disabled]="loading" type="button">
+            <svg class="oauth-btn__icon" viewBox="0 0 24 24" fill="none">
+              <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+              <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+              <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z" fill="#FBBC05"/>
+              <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+            </svg>
+            Google
+          </button>
+          <button class="oauth-btn" (click)="loginWithGithub()" [disabled]="loading" type="button">
+            <svg class="oauth-btn__icon" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/>
+            </svg>
+            GitHub
+          </button>
+        </div>
+      </ng-container>
+
+      <!-- ═══ REGISTER ═══ -->
+      <ng-container *ngIf="mode === 'register'">
+        <div class="login-card__header">
+          <h2 class="login-card__title">Create account</h2>
+          <p class="login-card__sub">Join the public workspace</p>
+        </div>
+        <form [formGroup]="registerForm" (ngSubmit)="register()" novalidate>
+          <div class="field-group">
+            <label class="field-label">Full name</label>
+            <div class="input-wrapper" [class.input-wrapper--error]="r['name'].invalid && r['name'].touched">
+              <mat-icon class="input-icon">person_outline</mat-icon>
+              <input class="field-input" type="text" formControlName="name" placeholder="John Doe"/>
+            </div>
+            <div class="field-error" *ngIf="r['name'].invalid && r['name'].touched">Minimum 3 characters.</div>
+          </div>
+          <div class="field-group">
+            <label class="field-label">Email address</label>
+            <div class="input-wrapper" [class.input-wrapper--error]="r['email'].invalid && r['email'].touched">
+              <mat-icon class="input-icon">mail_outline</mat-icon>
+              <input class="field-input" type="email" formControlName="email" placeholder="you@company.com"/>
+            </div>
+            <div class="field-error" *ngIf="r['email'].invalid && r['email'].touched">Enter a valid email.</div>
+          </div>
+          <div class="field-group">
+            <label class="field-label">Password</label>
+            <div class="input-wrapper" [class.input-wrapper--error]="r['password'].invalid && r['password'].touched">
+              <mat-icon class="input-icon">lock_outline</mat-icon>
+              <input class="field-input" [type]="showPass ? 'text' : 'password'" formControlName="password" placeholder="Min 6 characters"/>
+            </div>
+            <div class="field-error" *ngIf="r['password'].invalid && r['password'].touched">Minimum 6 characters.</div>
+          </div>
+          <button class="submit-btn" type="submit" [disabled]="registerForm.invalid || creatingUser">
+            <mat-spinner *ngIf="creatingUser" diameter="16"/>
+            <span>{{ creatingUser ? 'Creating account…' : 'Create account' }}</span>
+          </button>
+        </form>
+      </ng-container>
+
+      <!-- ═══ FORGOT PASSWORD ═══ -->
+      <ng-container *ngIf="mode === 'forgot'">
+        <div class="login-card__header">
+          <h2 class="login-card__title">Forgot password</h2>
+          <p class="login-card__sub">Enter your email address to receive a password reset link.</p>
+        </div>
+
+        <form [formGroup]="forgotForm" (ngSubmit)="requestPasswordReset()" novalidate>
+          <div class="field-group">
+            <label class="field-label">Email address</label>
+            <div class="input-wrapper" [class.input-wrapper--error]="fg['email'].invalid && fg['email'].touched">
+              <mat-icon class="input-icon">mail_outline</mat-icon>
+              <input class="field-input" type="email" formControlName="email" placeholder="you@company.com"/>
+            </div>
+            <div class="field-error" *ngIf="fg['email'].invalid && fg['email'].touched">Enter a valid email.</div>
+          </div>
+
+          <button class="submit-btn" type="submit" [disabled]="forgotForm.invalid || requestingReset || resendCooldown > 0">
+            <mat-spinner *ngIf="requestingReset" diameter="16"/>
+            <span>{{ requestingReset ? 'Sending reset link…' : (resendCooldown > 0 ? 'Resend in ' + resendCooldown + 's' : 'Send reset link') }}</span>
+          </button>
+        </form>
+
+        <div style="margin-top: 16px; text-align: center;">
+          <a href="javascript:void(0)" class="footer-link" (click)="setMode('login')">← Back to Sign in</a>
+        </div>
+      </ng-container>
+
+      <!-- ═══ RESET PASSWORD ═══ -->
+      <ng-container *ngIf="mode === 'reset'">
+        <div class="login-card__header">
+          <h2 class="login-card__title">Reset password</h2>
+          <p class="login-card__sub">Enter your email, reset token, and new password.</p>
+        </div>
+
+        <form [formGroup]="resetForm" (ngSubmit)="submitResetPassword()" novalidate>
+          <div class="field-group">
+            <label class="field-label">Email address</label>
+            <div class="input-wrapper" [class.input-wrapper--error]="rs['email'].invalid && rs['email'].touched">
+              <mat-icon class="input-icon">mail_outline</mat-icon>
+              <input class="field-input" type="email" formControlName="email" placeholder="you@company.com"/>
+            </div>
+            <div class="field-error" *ngIf="rs['email'].invalid && rs['email'].touched">Enter a valid email.</div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label">6-Digit Reset Code / OTP</label>
+            <div class="input-wrapper" [class.input-wrapper--error]="rs['token'].invalid && rs['token'].touched">
+              <mat-icon class="input-icon">vpn_key</mat-icon>
+              <input class="field-input" type="text" formControlName="token" placeholder="e.g. 649201" maxlength="32"/>
+            </div>
+            <div class="field-error" *ngIf="rs['token'].invalid && rs['token'].touched">6-digit reset code is required.</div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label">New password</label>
+            <div class="input-wrapper" [class.input-wrapper--error]="rs['newPassword'].invalid && rs['newPassword'].touched">
+              <mat-icon class="input-icon">lock_outline</mat-icon>
+              <input class="field-input" [type]="showResetPass ? 'text' : 'password'" formControlName="newPassword" placeholder="Min 6 characters"/>
+              <button type="button" class="eye-btn" (click)="showResetPass=!showResetPass">
+                <mat-icon>{{ showResetPass ? 'visibility_off' : 'visibility' }}</mat-icon>
+              </button>
+            </div>
+            <div class="field-error" *ngIf="rs['newPassword'].invalid && rs['newPassword'].touched">Minimum 6 characters.</div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label">Confirm new password</label>
+            <div class="input-wrapper" [class.input-wrapper--error]="resetForm.errors?.['mismatch'] && rs['confirmPassword'].touched">
+              <mat-icon class="input-icon">lock_outline</mat-icon>
+              <input class="field-input" [type]="showResetConfirmPass ? 'text' : 'password'" formControlName="confirmPassword" placeholder="Confirm new password"/>
+              <button type="button" class="eye-btn" (click)="showResetConfirmPass=!showResetConfirmPass">
+                <mat-icon>{{ showResetConfirmPass ? 'visibility_off' : 'visibility' }}</mat-icon>
+              </button>
+            </div>
+            <div class="field-error" *ngIf="resetForm.errors?.['mismatch'] && rs['confirmPassword'].touched">Passwords do not match.</div>
+          </div>
+
+          <button class="submit-btn" type="submit" [disabled]="resetForm.invalid || resettingPassword">
+            <mat-spinner *ngIf="resettingPassword" diameter="16"/>
+            <span>{{ resettingPassword ? 'Resetting password…' : 'Reset password' }}</span>
+          </button>
+        </form>
+
+        <div style="margin-top: 16px; display: flex; justify-content: space-between; align-items: center; font-size: 13px;">
+          <a href="javascript:void(0)" class="footer-link" (click)="setMode('login')">← Back to Sign in</a>
+          <a href="javascript:void(0)" class="footer-link" (click)="resendResetCode()">
+            {{ resendCooldown > 0 ? 'Resend in ' + resendCooldown + 's' : 'Resend code' }}
+          </a>
+        </div>
+      </ng-container>
+
+      <!-- ═══ REQUEST TENANT ═══ -->
+      <ng-container *ngIf="mode === 'tenant'">
+        <div class="login-card__header">
+          <h2 class="login-card__title">Request a tenant</h2>
+          <p class="login-card__sub">Submit your organisation details for review. Our team will approve and set you up.</p>
+        </div>
+
+        <form [formGroup]="tenantForm" (ngSubmit)="requestTenant()" novalidate class="tenant-form">
+
+          <div class="tenant-form__section-label">Organisation</div>
+          <div class="tenant-fields">
+            <div class="field-group field-group--full">
+              <label class="field-label">Organisation name <span class="req">*</span></label>
+              <div class="input-wrapper" [class.input-wrapper--error]="t['organizationName'].invalid && t['organizationName'].touched">
+                <mat-icon class="input-icon">corporate_fare</mat-icon>
+                <input class="field-input" formControlName="organizationName" placeholder="Acme Corp" autocomplete="off"/>
+              </div>
+              <div class="field-error" *ngIf="t['organizationName'].invalid && t['organizationName'].touched">Required.</div>
+            </div>
+          </div>
+
+          <div class="tenant-form__section-label" style="margin-top:4px;">Contact person</div>
+          <div class="tenant-fields">
+            <div class="field-group field-group--half">
+              <label class="field-label">Full name <span class="req">*</span></label>
+              <div class="input-wrapper" [class.input-wrapper--error]="t['contactName'].invalid && t['contactName'].touched">
+                <mat-icon class="input-icon">person_outline</mat-icon>
+                <input class="field-input" formControlName="contactName" placeholder="John Doe"/>
+              </div>
+              <div class="field-error" *ngIf="t['contactName'].invalid && t['contactName'].touched">Required.</div>
+            </div>
+            <div class="field-group field-group--half">
+              <label class="field-label">Work email <span class="req">*</span></label>
+              <div class="input-wrapper" [class.input-wrapper--error]="t['contactEmail'].invalid && t['contactEmail'].touched">
+                <mat-icon class="input-icon">mail_outline</mat-icon>
+                <input class="field-input" type="email" formControlName="contactEmail" placeholder="john@acme.com"/>
+              </div>
+              <div class="field-error" *ngIf="t['contactEmail'].invalid && t['contactEmail'].touched">Valid email required.</div>
+            </div>
+            <div class="field-group field-group--half">
+              <label class="field-label">Phone</label>
+              <div class="input-wrapper">
+                <mat-icon class="input-icon">phone_outline</mat-icon>
+                <input class="field-input" formControlName="contactPhone" placeholder="+91 98765 43210"/>
+              </div>
+            </div>
+          </div>
+
+
+
+          <div class="field-group" style="margin-top:4px;">
+            <label class="field-label">Tell us about your use case</label>
+            <textarea class="field-input field-textarea" formControlName="description" rows="2" placeholder="How will you use Formix? What's your expected usage?"></textarea>
+          </div>
+
+          <button class="submit-btn submit-btn--tenant" type="submit" [disabled]="tenantForm.invalid || tenantForm.pending || requestingTenant">
+            <mat-spinner *ngIf="requestingTenant" diameter="16"/>
+            <span>{{ requestingTenant ? 'Submitting…' : 'Submit tenant request' }}</span>
+          </button>
+
+          <p class="tenant-note">
+            <mat-icon>info_outline</mat-icon>
+            Requests are reviewed within 1–2 business days. You'll receive an email once approved.
+          </p>
+        </form>
+      </ng-container>
+
+    </div>
+  </div>
+</div>

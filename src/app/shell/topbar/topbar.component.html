@@ -1,0 +1,22 @@
+<header class="topbar">
+  <nav class="topbar__breadcrumb">
+    <ng-container *ngFor="let crumb of breadcrumbs; let last = last">
+      <span
+        class="topbar__crumb"
+        [class.topbar__crumb--link]="!last && !!crumb.route"
+        [class.topbar__crumb--current]="last"
+        (click)="navigate(last ? undefined : crumb.route)"
+      >{{ crumb.label }}</span>
+      <span *ngIf="!last" class="topbar__sep">
+        <mat-icon>chevron_right</mat-icon>
+      </span>
+    </ng-container>
+  </nav>
+  <div class="topbar__spacer"></div>
+  <ng-content />
+
+  <!-- RIGHT SIDE CONTENT -->
+  <div class="topbar__actions">
+          <app-notification-bell></app-notification-bell>
+  </div>
+</header>

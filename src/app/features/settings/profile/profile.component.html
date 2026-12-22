@@ -1,0 +1,312 @@
+<div class="profile-page">
+
+  <!-- Page Header -->
+  <div class="page-header">
+    <h2 class="page-title">Profile & Account Settings</h2>
+    <p class="page-sub">Manage your personal details, workspace membership roles, password, and preferences.</p>
+  </div>
+
+  <div class="loading-box" *ngIf="loadingProfile">
+    <mat-spinner diameter="32"></mat-spinner>
+    <span>Loading profile info…</span>
+  </div>
+
+  <div class="profile-grid" *ngIf="!loadingProfile && profile">
+
+    <!-- Left Column: Primary Forms -->
+    <div class="grid-col main-col">
+
+      <!-- Card 1: Personal Information -->
+      <div class="card-box">
+        <div class="card-header">
+          <mat-icon>person</mat-icon>
+          <div>
+            <h3 class="card-title">Personal Information</h3>
+            <p class="card-sub">Update your personal details and public display name</p>
+          </div>
+        </div>
+
+        <form [formGroup]="profileForm" (ngSubmit)="saveProfile()" class="card-body">
+
+          <!-- Avatar Section -->
+          <div class="avatar-section">
+            <div class="user-avatar">
+              <img *ngIf="profile.avatarUrl" [src]="profile.avatarUrl" [alt]="profile.name" />
+              <span *ngIf="!profile.avatarUrl">{{ initials }}</span>
+            </div>
+            <div>
+              <button type="button" class="ff-btn outline sm">
+                <mat-icon>upload</mat-icon>
+                <span>Upload Photo</span>
+              </button>
+              <div class="avatar-help">JPG, PNG or GIF, max 2MB</div>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-field">
+              <label>FIRST NAME <span class="req">*</span></label>
+              <input type="text" formControlName="firstName" class="ts-input" placeholder="First name" />
+            </div>
+            <div class="form-field">
+              <label>LAST NAME</label>
+              <input type="text" formControlName="lastName" class="ts-input" placeholder="Last name" />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-field">
+              <label>EMAIL ADDRESS</label>
+              <input type="email" formControlName="email" class="ts-input disabled" />
+              <span class="field-help">Primary email address used for login.</span>
+            </div>
+            <div class="form-field">
+              <label>DISPLAY NAME <span class="req">*</span></label>
+              <input type="text" formControlName="displayName" class="ts-input" placeholder="Display name" />
+            </div>
+          </div>
+
+          <div class="card-footer">
+            <button type="submit" class="ff-btn primary" [disabled]="profileForm.invalid || savingProfile">
+              <mat-icon *ngIf="savingProfile" class="spin">sync</mat-icon>
+              {{ savingProfile ? 'Saving…' : 'Save Changes' }}
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Card 2: Security & Password -->
+      <div class="card-box">
+        <div class="card-header">
+          <mat-icon>lock</mat-icon>
+          <div>
+            <h3 class="card-title">Change Password</h3>
+            <p class="card-sub">Ensure your account is using a strong, unique password</p>
+          </div>
+        </div>
+
+        <form [formGroup]="passwordForm" (ngSubmit)="savePassword()" class="card-body">
+          <div class="form-row single-field-row">
+            <div class="form-field">
+              <label>CURRENT PASSWORD <span class="req">*</span></label>
+              <div class="input-with-eye">
+                <input [type]="showCurrent ? 'text' : 'password'" formControlName="currentPassword" class="ts-input" placeholder="••••••••" />
+                <button type="button" class="eye-btn" (click)="showCurrent = !showCurrent">
+                  <mat-icon>{{ showCurrent ? 'visibility_off' : 'visibility' }}</mat-icon>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-field">
+              <label>NEW PASSWORD <span class="req">*</span></label>
+              <div class="input-with-eye">
+                <input [type]="showNew ? 'text' : 'password'" formControlName="newPassword" class="ts-input" placeholder="Min 8 characters" />
+                <button type="button" class="eye-btn" (click)="showNew = !showNew">
+                  <mat-icon>{{ showNew ? 'visibility_off' : 'visibility' }}</mat-icon>
+                </button>
+              </div>
+            </div>
+
+            <div class="form-field">
+              <label>CONFIRM NEW PASSWORD <span class="req">*</span></label>
+              <div class="input-with-eye">
+                <input [type]="showConfirm ? 'text' : 'password'" formControlName="confirmPassword" class="ts-input" placeholder="Repeat new password" />
+                <button type="button" class="eye-btn" (click)="showConfirm = !showConfirm">
+                  <mat-icon>{{ showConfirm ? 'visibility_off' : 'visibility' }}</mat-icon>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card-footer">
+            <button type="submit" class="ff-btn primary" [disabled]="passwordForm.invalid || savingPassword">
+              <mat-icon *ngIf="savingPassword" class="spin">sync</mat-icon>
+              {{ savingPassword ? 'Updating…' : 'Update Password' }}
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Card 3: Active Login Sessions & Device Activity -->
+      <div class="card-box">
+        <div class="card-header session-header">
+          <div class="head-left">
+            <mat-icon>devices</mat-icon>
+            <div>
+              <h3 class="card-title">Active Login Sessions & Device Activity</h3>
+              <p class="card-sub">Devices currently logged into your account across browsers and locations</p>
+            </div>
+          </div>
+          <button type="button" class="ff-btn outline sm danger" (click)="revokeOtherSessions()" [disabled]="revokingOthers || activeSessions.length <= 1">
+            <mat-icon *ngIf="revokingOthers" class="spin">sync</mat-icon>
+            <mat-icon *ngIf="!revokingOthers">logout</mat-icon>
+            <span>Revoke Other Sessions</span>
+          </button>
+        </div>
+
+        <div class="card-body session-body">
+          <div class="loading-box" *ngIf="loadingSessions">
+            <mat-spinner diameter="24"></mat-spinner>
+            <span>Loading active sessions…</span>
+          </div>
+
+          <div *ngIf="!loadingSessions && activeSessions.length === 0" class="empty-sessions">
+            <mat-icon>phonelink_off</mat-icon>
+            <span>No active sessions recorded yet.</span>
+          </div>
+
+          <div *ngIf="!loadingSessions && activeSessions.length > 0" class="sessions-list">
+            <div *ngFor="let s of activeSessions" class="session-item" [class.is-current]="s.currentSession">
+              <div class="session-icon">
+                <mat-icon>{{ s.deviceName.includes('Android') || s.deviceName.includes('iOS') ? 'smartphone' : 'laptop' }}</mat-icon>
+              </div>
+
+              <div class="session-details">
+                <div class="session-title-row">
+                  <span class="device-name">{{ s.deviceName }}</span>
+                  <span *ngIf="s.currentSession" class="current-badge">THIS DEVICE</span>
+                </div>
+                <div class="session-meta-row">
+                  <span>IP: {{ s.ipAddress }}</span>
+                  <span class="dot-sep">•</span>
+                  <span>Logged in {{ s.createdAt | date:'mediumDate' }}</span>
+                </div>
+              </div>
+
+              <div class="session-action">
+                <button type="button" class="revoke-btn" *ngIf="!s.currentSession" (click)="revokeSession(s.jti)" [disabled]="revokingJti === s.jti">
+                  <mat-icon *ngIf="revokingJti === s.jti" class="spin">sync</mat-icon>
+                  <span *ngIf="revokingJti !== s.jti">Revoke</span>
+                </button>
+                <span *ngIf="s.currentSession" class="active-pulse-dot" title="Active Now"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Right Column: Membership & Meta Cards -->
+    <div class="grid-col side-col">
+
+      <!-- Card 4: Organization & Tenant Details -->
+      <div class="card-box side-card">
+        <div class="card-header">
+          <mat-icon>corporate_fare</mat-icon>
+          <div>
+            <h3 class="card-title">Tenant & Organization</h3>
+            <p class="card-sub">Active workspace organization metadata</p>
+          </div>
+        </div>
+
+        <div class="card-body meta-body">
+          <div class="meta-item">
+            <span class="meta-label">Tenant Name</span>
+            <div class="tenant-badge">
+              <mat-icon>business</mat-icon>
+              <span>{{ profile.tenant?.tenantName || profile.tenantName || profile.tenantId || 'PUBLIC' }}</span>
+            </div>
+          </div>
+
+          <div class="meta-item">
+            <span class="meta-label">Tenant ID</span>
+            <span class="uuid-code">{{ profile.tenant?.tenantId || profile.tenantId }}</span>
+          </div>
+
+          <div class="meta-item" *ngIf="profile.tenant?.plan">
+            <span class="meta-label">Subscription Plan</span>
+            <span class="plan-chip">{{ profile.tenant?.plan }}</span>
+          </div>
+
+          <div class="meta-item" *ngIf="profile.tenant?.adminEmail">
+            <span class="meta-label">Admin Contact</span>
+            <span class="meta-val">{{ profile.tenant?.adminEmail }}</span>
+          </div>
+
+          <div class="meta-item">
+            <span class="meta-label">Account Status</span>
+            <span class="status-chip active">
+              <span class="dot"></span>
+              Active & Verified
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 5: Assigned Roles & Permissions -->
+      <div class="card-box side-card">
+        <div class="card-header">
+          <mat-icon>admin_panel_settings</mat-icon>
+          <div>
+            <h3 class="card-title">Assigned Roles</h3>
+            <p class="card-sub">Your assigned security roles and privilege levels</p>
+          </div>
+        </div>
+
+        <div class="card-body meta-body">
+          <div *ngIf="profile.roles && profile.roles.length > 0" class="rich-roles-list">
+            <div *ngFor="let r of profile.roles" class="role-detail-item">
+              <div class="rdi-head">
+                <span class="rdi-name">{{ r.roleName }}</span>
+                <span *ngIf="r.isAdmin" class="rdi-admin-badge">ADMIN</span>
+              </div>
+              <p *ngIf="r.description" class="rdi-desc">{{ r.description }}</p>
+            </div>
+          </div>
+
+          <div *ngIf="!profile.roles || profile.roles.length === 0" class="roles-chips-wrap">
+            <span *ngFor="let r of profile.roleNames" class="role-badge">
+              <mat-icon>verified_user</mat-icon>
+              <span>{{ r }}</span>
+            </span>
+            <span *ngIf="!profile.roleNames || profile.roleNames.length === 0" class="role-badge default">
+              <mat-icon>shield</mat-icon>
+              <span>MEMBER</span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 5: Account Security Governance -->
+      <div class="card-box side-card">
+        <div class="card-header">
+          <mat-icon>shield</mat-icon>
+          <div>
+            <h3 class="card-title">Account Governance</h3>
+            <p class="card-sub">Security identifiers and system metadata</p>
+          </div>
+        </div>
+
+        <div class="card-body meta-body">
+          <div class="meta-item">
+            <span class="meta-label">User Identifier (UUID)</span>
+            <span class="uuid-code">{{ profile.id }}</span>
+          </div>
+
+          <div class="meta-item" *ngIf="profile.createdAt">
+            <span class="meta-label">Member Since</span>
+            <span class="meta-val">{{ profile.createdAt | date:'mediumDate' }}</span>
+          </div>
+
+          <div class="meta-item" *ngIf="profile.updatedAt">
+            <span class="meta-label">Last Profile Update</span>
+            <span class="meta-val">{{ profile.updatedAt | date:'short' }}</span>
+          </div>
+
+          <div class="meta-item">
+            <span class="meta-label">Two-Factor Auth (2FA)</span>
+            <span class="status-chip inactive">
+              <mat-icon class="sm-icon">security</mat-icon>
+              Disabled (Optional)
+            </span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+</div>

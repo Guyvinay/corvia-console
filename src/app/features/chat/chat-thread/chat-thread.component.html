@@ -1,0 +1,179 @@
+<div class="chat-thread">
+
+  <!-- ── Thread header ── -->
+  <div class="thread-header">
+    <div
+      class="peer-avatar"
+      [style.background]="conversation.peerAvatarColor"
+    >{{ conversation.peerInitials }}</div>
+    <div class="peer-info">
+      <div class="peer-name">
+        {{ conversation.peerName }}
+        <span *ngIf="isPeerTyping" class="typing-pill">
+          <span class="typing-dot"></span>
+          <span class="typing-dot"></span>
+          <span class="typing-dot"></span>
+          is typing…
+        </span>
+      </div>
+      <div class="peer-email">{{ conversation.peerEmail }}</div>
+    </div>
+    <div class="thread-header__status" [class.thread-header__status--online]="conversation.online">
+      <span class="online-dot"></span>
+      <ng-container *ngIf="conversation.online; else offlineTpl">
+        Online
+      </ng-container>
+
+      <ng-template #offlineTpl>
+        Last seen {{ conversation.lastSeen | date:'shortTime' }}
+      </ng-template>
+    </div>
+  </div>
+
+  <!-- ── Messages ── -->
+  <div class="message-list" #messageList>
+
+    <!-- Empty state -->
+    <div *ngIf="messages.length === 0" class="messages-empty">
+      <div class="messages-empty__avatar" [style.background]="conversation.peerAvatarColor">
+        {{ conversation.peerInitials }}
+      </div>
+      <p class="messages-empty__name">{{ conversation.peerName }}</p>
+      <p class="messages-empty__hint">Send a message to start the conversation</p>
+    </div>
+
+    <!-- Message groups -->
+    <ng-container *ngFor="let item of groupedMessages">
+
+      <!-- Date separator -->
+      <div *ngIf="item.showDate" class="date-sep">
+        <span class="date-sep__line"></span>
+        <span class="date-sep__label">{{ item.dateLabel }}</span>
+        <span class="date-sep__line"></span>
+      </div>
+
+      <!-- Message bubble -->
+      <div
+        class="msg-row"
+        [class.msg-row--mine]="item.msg.mine"
+        [class.msg-row--theirs]="!item.msg.mine"
+      >
+        <!-- Their avatar -->
+        <div
+          *ngIf="!item.msg.mine"
+          class="msg-avatar"
+          [style.background]="conversation.peerAvatarColor"
+        >{{ conversation.peerInitials }}</div>
+
+        <div class="msg-content">
+          <!-- Attachment display -->
+          <div *ngIf="item.msg.attachment" class="attachment-bubble">
+            <img
+              *ngIf="item.msg.attachment.type === 'image'"
+              [src]="item.msg.attachment.url"
+              [alt]="item.msg.attachment.name"
+              class="attachment-img"
+            />
+            <a
+              *ngIf="item.msg.attachment.type === 'file'"
+              [href]="item.msg.attachment.url"
+              [download]="item.msg.attachment.name"
+              class="attachment-file"
+            >
+              <mat-icon>insert_drive_file</mat-icon>
+              <span class="file-name">{{ item.msg.attachment.name }}</span>
+            </a>
+          </div>
+
+          <!-- Message Text -->
+          <div
+            *ngIf="item.msg.message"
+            class="bubble"
+            [class.bubble--mine]="item.msg.mine"
+            [class.bubble--theirs]="!item.msg.mine"
+          >{{ item.msg.message }}</div>
+
+          <div class="msg-meta">
+            <span class="msg-time">{{ formatTime(item.msg.timestamp) }}</span>
+            <span *ngIf="item.msg.mine" class="msg-status" [ngClass]="'status--' + item.msg.status">
+              <mat-icon *ngIf="item.msg.status === 'sent'">done</mat-icon>
+              <mat-icon *ngIf="item.msg.status === 'delivered' || item.msg.status === 'read'">done_all</mat-icon>
+            </span>
+          </div>
+        </div>
+
+        <!-- My avatar -->
+        <div *ngIf="item.msg.mine" class="msg-avatar msg-avatar--me">
+          {{ myInitials }}
+        </div>
+      </div>
+
+    </ng-container>
+
+  </div>
+
+  <!-- ── WS disconnected banner ── -->
+  <div *ngIf="wsStatus !== 'connected'" class="disconnected-banner">
+    <mat-icon>wifi_off</mat-icon>
+    {{ wsStatus === 'connecting' ? 'Reconnecting…' : 'Disconnected — messages cannot be sent' }}
+  </div>
+
+  <!-- ── Emoji Picker Popover ── -->
+  <div *ngIf="showEmojiPicker" class="emoji-picker-popover">
+    <button *ngFor="let emoji of emojis" type="button" class="emoji-btn" (click)="insertEmoji(emoji)">
+      {{ emoji }}
+    </button>
+  </div>
+
+  <!-- ── Attachment Preview Bar ── -->
+  <div *ngIf="pendingAttachment" class="attachment-preview-bar">
+    <mat-icon class="attachment-icon">{{ pendingAttachment.type === 'image' ? 'image' : 'insert_drive_file' }}</mat-icon>
+    <span class="attachment-name">{{ pendingAttachment.name }}</span>
+    <button class="close-btn" (click)="removeAttachment()">
+      <mat-icon>close</mat-icon>
+    </button>
+  </div>
+
+  <!-- ── Input bar ── -->
+  <div class="input-bar">
+    <input #fileInput type="file" (change)="onFileSelected($event)" style="display: none;" />
+    
+    <button
+      class="action-btn"
+      (click)="triggerFileInput(fileInput)"
+      [disabled]="wsStatus !== 'connected'"
+      matTooltip="Attach file"
+    >
+      <mat-icon>attach_file</mat-icon>
+    </button>
+
+    <button
+      class="action-btn"
+      (click)="toggleEmojiPicker()"
+      [disabled]="wsStatus !== 'connected'"
+      matTooltip="Emojis"
+    >
+      <mat-icon>sentiment_satisfied_alt</mat-icon>
+    </button>
+
+    <textarea
+      class="input-bar__textarea"
+      [formControl]="messageControl"
+      placeholder="Message {{ conversation.peerName }}…"
+      rows="1"
+      (keydown)="onKeydown($event)"
+      [disabled]="wsStatus !== 'connected'"
+    ></textarea>
+
+    <button
+      class="send-btn"
+      (click)="send()"
+      [disabled]="!canSend"
+      matTooltip="Send (Enter)"
+    >
+      <mat-icon>send</mat-icon>
+    </button>
+  </div>
+
+</div>
+

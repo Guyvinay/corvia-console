@@ -1,0 +1,62 @@
+<div class="bell-wrap" [class.bell-wrap--collapsed]="isCollapsed" (mouseenter)="onMouseEnter($event)" (mouseleave)="onMouseLeave()">
+
+  <!-- Bell button styled to match sidebar items -->
+  <button class="sidebar__item sidebar__item--button bell-btn" (click)="onBellClick($event)"
+    [matTooltip]="'Notifications' + (unreadCount > 0 ? ' (' + unreadCount + ' unread)' : '')"
+    matTooltipPosition="right">
+    <mat-icon>notifications_none</mat-icon>
+    <span class="sidebar__item-label" *ngIf="!isCollapsed">Notifications</span>
+    <span *ngIf="unreadCount > 0" class="bell-badge" [class.bell-badge--dot]="isCollapsed">
+      {{ isCollapsed ? '' : (unreadCount > 99 ? '99+' : unreadCount) }}
+    </span>
+  </button>
+
+  <!-- Dropdown preview panel -->
+  <div *ngIf="open" class="notif-panel"
+    [style.top.px]="popoverTop"
+    [style.left.px]="popoverLeft"
+    (mouseenter)="onMouseEnter($event)"
+    (mouseleave)="onMouseLeave()">
+
+    <div class="notif-panel__head">
+      <div class="notif-panel__head-title" (click)="goToNotificationsPage($event)" style="cursor: pointer; display: flex; align-items: center; gap: 6px;">
+        <span class="notif-panel__title">Notifications</span>
+        <mat-icon style="font-size: 14px; width: 14px; height: 14px; opacity: 0.6;">open_in_new</mat-icon>
+      </div>
+      <button *ngIf="unreadCount > 0" class="notif-panel__mark-all" (click)="markAllRead($event)">
+        Mark all read
+      </button>
+    </div>
+
+    <!-- Empty state -->
+    <div *ngIf="notifications.length === 0" class="notif-empty">
+      <mat-icon>notifications_none</mat-icon>
+      <p>You're all caught up</p>
+    </div>
+
+    <!-- List -->
+    <div class="notif-list">
+      <div *ngFor="let n of notifications; trackBy: trackById" class="notif-item" [class.notif-item--unread]="!n.read"
+        (click)="onItemClick(n, $event)">
+        <div class="notif-item__icon" [ngClass]="iconClass(n.type)">
+          <mat-icon>{{ iconName(n.type) }}</mat-icon>
+        </div>
+        <div class="notif-item__body">
+          <p class="notif-item__title">{{ n.title }}</p>
+          <p class="notif-item__msg">{{ n.body }}</p>
+          <p class="notif-item__time">{{ formatTime(n.createdAt) }}</p>
+        </div>
+        <div *ngIf="!n.read" class="notif-item__dot"></div>
+      </div>
+    </div>
+
+    <div class="notif-panel__foot">
+      <button class="notif-panel__view-all" (click)="goToNotificationsPage($event)">
+        Open Notification Center &rarr;
+      </button>
+    </div>
+  </div>
+
+  <!-- Backdrop -->
+  <div *ngIf="open" class="bell-backdrop" (click)="close()"></div>
+</div>

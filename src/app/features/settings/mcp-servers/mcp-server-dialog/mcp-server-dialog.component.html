@@ -1,0 +1,207 @@
+<div class="mcp-dialog">
+
+  <!-- Header -->
+  <div class="mcp-dialog__header">
+    <div class="mcp-dialog__icon">
+      <mat-icon>hub</mat-icon>
+    </div>
+    <div class="mcp-dialog__head-text">
+      <h2 class="mcp-dialog__title">{{ isEdit ? 'Edit MCP Server' : 'Register MCP Server' }}</h2>
+      <p class="mcp-dialog__sub">Connect a microservice via Model Context Protocol to dynamically expose AI tools</p>
+    </div>
+    <button mat-icon-button class="close-btn" (click)="close()" matTooltip="Close">
+      <mat-icon>close</mat-icon>
+    </button>
+  </div>
+
+  <div class="mcp-dialog__body" [formGroup]="form">
+
+    <!-- Basic Identification -->
+    <div class="section-block">
+      <div class="section-label">Service Details</div>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="ff-label">Server Key <span class="req">*</span></label>
+          <input
+            class="ff-input"
+            formControlName="serverKey"
+            placeholder="e.g. form-registry, record-server"
+            autocomplete="off"
+          />
+          <span class="field-hint">Unique identifier slug (lowercase letters, numbers, dashes)</span>
+          <span class="field-error" *ngIf="f['serverKey'].invalid && f['serverKey'].touched">
+            Key is required (lowercase letters, numbers, and dashes only).
+          </span>
+        </div>
+
+        <div class="form-group">
+          <label class="ff-label">Display Name <span class="req">*</span></label>
+          <input
+            class="ff-input"
+            formControlName="name"
+            placeholder="e.g. Form Registry Service"
+            autocomplete="off"
+          />
+          <span class="field-hint">Human-readable service title</span>
+          <span class="field-error" *ngIf="f['name'].invalid && f['name'].touched">
+            Display name is required.
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <hr class="ff-divider">
+
+    <!-- Endpoint Configuration -->
+    <div class="section-block">
+      <div class="section-label">Connection & Transport</div>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="ff-label">Base URL <span class="req">*</span></label>
+          <input
+            class="ff-input"
+            formControlName="baseUrl"
+            placeholder="http://localhost:8004/dev-form-registry"
+            autocomplete="off"
+          />
+          <span class="field-hint">Microservice host and context path</span>
+          <span class="field-error" *ngIf="f['baseUrl'].invalid && f['baseUrl'].touched">
+            Base URL is required.
+          </span>
+        </div>
+
+        <div class="form-group">
+          <label class="ff-label">MCP Endpoint <span class="optional-tag">optional</span></label>
+          <input
+            class="ff-input"
+            formControlName="mcpEndpoint"
+            placeholder="/mcp/sse"
+            autocomplete="off"
+          />
+          <span class="field-hint">Defaults to <code>/mcp/sse</code> if left empty</span>
+        </div>
+      </div>
+
+      <!-- Resolved URL preview pill -->
+      <div class="preview-url-box">
+        <mat-icon class="preview-icon">link</mat-icon>
+        <span class="preview-label">Resolved MCP SSE URL:</span>
+        <code class="preview-code">{{ fullPreviewUrl }}</code>
+      </div>
+    </div>
+
+    <hr class="ff-divider">
+
+    <!-- Security & Options -->
+    <div class="section-block">
+      <div class="section-label">Governance & Security</div>
+
+      <div class="toggles-grid">
+        <div class="toggle-card">
+          <div class="toggle-info">
+            <span class="toggle-title">Forward Bearer JWT Token</span>
+            <span class="toggle-desc">Propagates the calling user's identity & tenant ID across tool executions</span>
+          </div>
+          <mat-slide-toggle formControlName="requiresAuth" color="primary"></mat-slide-toggle>
+        </div>
+
+        <div class="toggle-card">
+          <div class="toggle-info">
+            <span class="toggle-title">Active & Enabled</span>
+            <span class="toggle-desc">When disabled, tools and resources are disconnected from the AI agent fleet</span>
+          </div>
+          <mat-slide-toggle formControlName="enabled" color="primary"></mat-slide-toggle>
+        </div>
+      </div>
+
+      <div class="form-group" style="margin-top: 14px;">
+        <label class="ff-label">Description <span class="optional-tag">optional</span></label>
+        <textarea
+          class="ff-textarea"
+          rows="2"
+          formControlName="description"
+          placeholder="Brief description of the domain capabilities this service provides to the AI assistant..."
+        ></textarea>
+      </div>
+    </div>
+
+    <!-- Live Test Connection Section -->
+    <div class="test-connection-panel">
+      <div class="test-panel-header">
+        <div class="test-panel-text">
+          <span class="test-title">Test Reachability & Tool Discovery</span>
+          <span class="test-desc">Verify that the MCP service responds over SSE and inspect its tools before saving</span>
+        </div>
+        <button
+          type="button"
+          class="ff-btn-test"
+          [disabled]="testing || !form.get('baseUrl')?.value"
+          (click)="testConnection()"
+        >
+          <mat-spinner *ngIf="testing" diameter="15"></mat-spinner>
+          <mat-icon *ngIf="!testing">play_arrow</mat-icon>
+          {{ testing ? 'Connecting...' : 'Test Connection' }}
+        </button>
+      </div>
+
+      <!-- Test Success Banner -->
+      <div *ngIf="testResult && testResult.success" class="test-feedback test-feedback--success">
+        <div class="feedback-top">
+          <mat-icon class="feedback-icon">check_circle</mat-icon>
+          <div class="feedback-text">
+            <strong>Connection Verified!</strong>
+            <span>Handshake succeeded in {{ testResult.latencyMs }} ms &bull; Discovered <strong>{{ testResult.toolCount }}</strong> tools and <strong>{{ testResult.resourceCount }}</strong> resources.</span>
+          </div>
+          <button
+            *ngIf="testResult.tools && testResult.tools.length > 0"
+            type="button"
+            class="view-discovered-btn"
+            (click)="toolsExpanded = !toolsExpanded"
+          >
+            {{ toolsExpanded ? 'Hide Tools' : 'Inspect Tools (' + testResult.toolCount + ')' }}
+            <mat-icon>{{ toolsExpanded ? 'expand_less' : 'expand_more' }}</mat-icon>
+          </button>
+        </div>
+
+        <!-- Discovered tools preview inside dialog -->
+        <div *ngIf="toolsExpanded && testResult.tools" class="discovered-tools-preview">
+          <div class="tool-preview-item" *ngFor="let t of testResult.tools">
+            <span class="preview-tool-name">
+              <mat-icon>bolt</mat-icon>
+              {{ t.name }}
+            </span>
+            <span class="preview-tool-desc">{{ t.description || 'No description provided' }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Test Error Banner -->
+      <div *ngIf="testError" class="test-feedback test-feedback--error">
+        <mat-icon class="feedback-icon">error_outline</mat-icon>
+        <div class="feedback-text">
+          <strong>Connection Failed</strong>
+          <span>{{ testError }}</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Footer Actions -->
+  <div class="mcp-dialog__footer">
+    <button type="button" class="ff-btn-ghost" (click)="close()">Cancel</button>
+    <button
+      type="button"
+      class="ff-btn-primary"
+      [disabled]="saving || form.invalid"
+      (click)="onSubmit()"
+    >
+      <mat-spinner *ngIf="saving" diameter="16"></mat-spinner>
+      <mat-icon *ngIf="!saving">{{ isEdit ? 'save' : 'add' }}</mat-icon>
+      {{ isEdit ? 'Save Changes' : 'Register MCP Server' }}
+    </button>
+  </div>
+
+</div>

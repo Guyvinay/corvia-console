@@ -1,0 +1,187 @@
+<div class="theme-page">
+
+  <!-- Header -->
+  <div class="theme-header">
+    <div>
+      <h2 class="theme-header__title">Theme & Appearance</h2>
+      <p class="theme-header__sub">Customize the color palette for your organization. Changes apply across the entire platform for all members.</p>
+    </div>
+
+    <!-- Unsaved changes banner -->
+    <div class="unsaved-banner" *ngIf="hasUnsaved">
+      <mat-icon class="banner-icon">edit</mat-icon>
+      <span>You have unsaved changes</span>
+      <button class="banner-btn text" (click)="discard()">Discard</button>
+      <button class="banner-btn primary" (click)="save()" [disabled]="saving">
+        <mat-icon *ngIf="saving" class="spin">sync</mat-icon>
+        {{ saving ? 'Saving…' : 'Save changes' }}
+      </button>
+    </div>
+
+    <div class="saved-banner" *ngIf="saved">
+      <mat-icon>check_circle</mat-icon>
+      <span>Theme saved successfully!</span>
+    </div>
+  </div>
+
+  <div class="theme-body">
+
+    <!-- Section 1: Presets & Custom Themes Gallery -->
+    <div class="card-section">
+      <div class="card-section__header">
+        <div>
+          <h3 class="card-title">Theme Gallery</h3>
+          <p class="card-sub">Choose from built-in theme presets or save your own custom themes</p>
+        </div>
+
+        <button class="preset-add-btn" (click)="showCustomSaveBox = !showCustomSaveBox">
+          <mat-icon>add</mat-icon>
+          <span>Save Current as New Theme</span>
+        </button>
+      </div>
+
+      <!-- Save Custom Theme Form Inline -->
+      <div class="custom-save-form" *ngIf="showCustomSaveBox">
+        <div class="cs-field">
+          <label>Custom Theme Name:</label>
+          <input class="cs-input" [(ngModel)]="customThemeNameInput" placeholder="e.g. Corporate Dark, Brand Red, High Contrast..." (keydown.enter)="saveNewCustomTheme()" />
+        </div>
+        <button class="preset-action-btn primary" (click)="saveNewCustomTheme()" [disabled]="!customThemeNameInput.trim()">
+          Save Theme
+        </button>
+        <button class="preset-action-btn text" (click)="showCustomSaveBox = false">Cancel</button>
+      </div>
+
+      <!-- Built-in Presets -->
+      <div class="presets-label">Built-in Themes</div>
+      <div class="presets-grid">
+        <div *ngFor="let p of builtInPresets"
+             class="preset-card"
+             [class.preset-card--active]="isActivePreset(p.key)"
+             (click)="selectPreset(p)">
+          
+          <!-- Card color swatches preview -->
+          <div class="preset-preview" [style.background-color]="p.config.backgroundColor">
+            <div class="preview-surface" [style.background-color]="p.config.surfaceColor" [style.border-color]="p.config.borderColor">
+              <div class="preview-accent" [style.background-color]="p.config.accentColor"></div>
+              <div class="preview-text" [style.background-color]="p.config.textPrimaryColor"></div>
+              <div class="preview-subtext" [style.background-color]="p.config.textSecondaryColor"></div>
+            </div>
+          </div>
+
+          <div class="preset-footer">
+            <mat-icon class="preset-icon">{{ p.icon }}</mat-icon>
+            <span class="preset-label">{{ p.label }}</span>
+            <mat-icon *ngIf="isActivePreset(p.key)" class="check-icon">check_circle</mat-icon>
+          </div>
+        </div>
+      </div>
+
+      <!-- Saved Custom Themes -->
+      <div *ngIf="customSavedThemes.length > 0" class="custom-section">
+        <div class="presets-label">Your Saved Custom Themes</div>
+        <div class="presets-grid">
+          <div *ngFor="let c of customSavedThemes"
+               class="preset-card custom-card"
+               [class.preset-card--active]="isActivePreset('custom-' + c.id)"
+               (click)="selectCustomSavedTheme(c)">
+
+            <!-- Delete button -->
+            <button class="delete-theme-btn" (click)="deleteCustomTheme(c.id, $event)" matTooltip="Delete theme">
+              <mat-icon>delete_outline</mat-icon>
+            </button>
+
+            <!-- Swatches preview -->
+            <div class="preset-preview" [style.background-color]="c.config.backgroundColor">
+              <div class="preview-surface" [style.background-color]="c.config.surfaceColor" [style.border-color]="c.config.borderColor">
+                <div class="preview-accent" [style.background-color]="c.config.accentColor"></div>
+                <div class="preview-text" [style.background-color]="c.config.textPrimaryColor"></div>
+                <div class="preview-subtext" [style.background-color]="c.config.textSecondaryColor"></div>
+              </div>
+            </div>
+
+            <div class="preset-footer">
+              <mat-icon class="preset-icon">palette</mat-icon>
+              <span class="preset-label">{{ c.name }}</span>
+              <mat-icon *ngIf="isActivePreset('custom-' + c.id)" class="check-icon">check_circle</mat-icon>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Section 2: Color Palette Controls -->
+    <div class="card-section">
+      <h3 class="card-title">Color Palette</h3>
+      <p class="card-sub">Fine-tune individual colors — changes preview instantly</p>
+
+      <div class="color-rows">
+        <div *ngFor="let field of colorFields" class="color-row">
+          <div class="color-row__meta">
+            <div class="color-swatch-box" [style.background-color]="getColorValue(field.key)"></div>
+            <div>
+              <span class="color-row__label">{{ field.label }}</span>
+              <span class="color-row__desc">{{ field.description }}</span>
+            </div>
+          </div>
+
+          <div class="color-picker-wrapper">
+            <input type="color"
+                   class="color-picker-native"
+                   [ngModel]="getColorValue(field.key)"
+                   (ngModelChange)="onColorChange(field.key, $event)" />
+            <input type="text"
+                   class="color-hex-input"
+                   [ngModel]="getColorValue(field.key)"
+                   (ngModelChange)="onColorChange(field.key, $event)"
+                   maxlength="7" />
+          </div>
+        </div>
+      </div>
+
+      <div class="card-section__footer">
+        <button class="footer-btn text" (click)="reset()" [disabled]="resetting">
+          <mat-icon *ngIf="resetting" class="spin">sync</mat-icon>
+          <mat-icon *ngIf="!resetting">restart_alt</mat-icon>
+          Reset to defaults
+        </button>
+
+        <div class="footer-actions">
+          <button class="footer-btn text" (click)="discard()" *ngIf="hasUnsaved">Discard</button>
+          <button class="footer-btn primary" (click)="save()" [disabled]="saving">
+            <mat-icon *ngIf="saving" class="spin">sync</mat-icon>
+            {{ saving ? 'Saving…' : 'Save changes' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section 3: Live Preview -->
+    <div class="card-section">
+      <h3 class="card-title">Live Preview</h3>
+      <p class="card-sub">How your theme will look across cards, buttons, and text elements</p>
+
+      <div class="live-preview-box" [style.background-color]="draft.backgroundColor">
+        <div class="preview-card" [style.background-color]="draft.surfaceColor" [style.border-color]="draft.borderColor">
+          <div class="preview-card__head">
+            <span class="preview-card__title" [style.color]="draft.textPrimaryColor">Formix Space Workspace</span>
+            <span class="preview-badge" [style.background-color]="draft.accentColor" style="color: #ffffff;">Active</span>
+          </div>
+          <p class="preview-card__body" [style.color]="draft.textSecondaryColor">
+            This is a live preview of body text using your selected secondary text color and surface background styling.
+          </p>
+          <div class="preview-card__actions">
+            <button class="pv-btn primary" [style.background-color]="draft.accentColor" style="color: #ffffff;">
+              Primary Action
+            </button>
+            <button class="pv-btn outline" [style.border-color]="draft.borderColor" [style.color]="draft.textPrimaryColor">
+              Secondary Button
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>

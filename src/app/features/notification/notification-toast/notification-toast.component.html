@@ -1,0 +1,56 @@
+<div class="toast-container" *ngIf="toasts.length > 0" aria-live="polite">
+  <!-- Group header if multiple toasts active -->
+  <div class="toast-container__header" *ngIf="toasts.length > 1">
+    <span class="toast-container__count">{{ toasts.length }} new alerts</span>
+    <button class="toast-container__clear" (click)="dismissAll($event)">Dismiss all</button>
+  </div>
+
+  <div
+    *ngFor="let toast of toasts; trackBy: trackById"
+    class="toast-card"
+    (mouseenter)="pause(toast)"
+    (mouseleave)="resume(toast)"
+    (click)="onToastClick(toast)"
+  >
+    <!-- Left Icon Avatar -->
+    <div class="toast-card__avatar" [ngClass]="getAvatarClass(toast.notification.type)">
+      <mat-icon>{{ getIconName(toast.notification.type) }}</mat-icon>
+    </div>
+
+    <!-- Main Content -->
+    <div class="toast-card__content">
+      <div class="toast-card__top">
+        <span class="toast-card__badge" [ngClass]="getBadgeClass(toast.notification.type)">
+          {{ getEventTag(toast.notification.type) }}
+        </span>
+        <span class="toast-card__time">Just now</span>
+        <button
+          class="toast-card__close-btn"
+          (click)="dismiss(toast.id, $event)"
+          title="Dismiss notification"
+          aria-label="Close notification"
+        >
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
+
+      <h4 class="toast-card__title">{{ toast.notification.title }}</h4>
+      <p class="toast-card__body">{{ toast.notification.body }}</p>
+
+      <div class="toast-card__action-row">
+        <span class="toast-card__action-link">
+          {{ toast.notification.actionUrl ? 'View Details' : 'Open Notifications' }} &rarr;
+        </span>
+      </div>
+    </div>
+
+    <!-- 10-Second Progress Countdown Bar -->
+    <div class="toast-card__progress-track">
+      <div
+        class="toast-card__progress-bar"
+        [ngClass]="getBadgeClass(toast.notification.type)"
+        [style.width.%]="toast.progress"
+      ></div>
+    </div>
+  </div>
+</div>

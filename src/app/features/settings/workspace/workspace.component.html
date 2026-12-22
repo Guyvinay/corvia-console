@@ -1,0 +1,107 @@
+<div class="settings-view">
+
+  <div class="page-header">
+    <div class="page-header__text">
+      <h2 class="page-header__title">Workspace</h2>
+      <p class="page-header__sub">Manage your organisation's identity and settings</p>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div *ngIf="loading" class="state-center">
+    <mat-spinner diameter="28" />
+  </div>
+
+  <ng-container *ngIf="!loading && tenant">
+
+    <!-- ── Tenant overview ── -->
+    <div class="s-card">
+      <div class="s-card__header">
+        <span class="s-card__title">Tenant information</span>
+      </div>
+      <div class="info-grid">
+        <div class="info-cell">
+          <div class="info-label">Tenant ID</div>
+          <div class="info-value mono">{{ tenant!.tenantId }}</div>
+        </div>
+        <div class="info-cell">
+          <div class="info-label">Plan</div>
+          <div class="info-value">
+            <span class="plan-badge" [ngClass]="planBadgeClass(tenant!.plan)">{{ tenant!.plan | titlecase }}</span>
+          </div>
+        </div>
+        <div class="info-cell">
+          <div class="info-label">Members</div>
+          <div class="info-value">{{ tenant!.memberCount }}</div>
+        </div>
+        <div class="info-cell">
+          <div class="info-label">Created</div>
+          <div class="info-value">{{ tenant!.createdAt | date:'mediumDate' }}</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── General settings ── -->
+    <div class="s-card" [formGroup]="workspaceForm">
+      <div class="s-card__header">
+        <span class="s-card__title">General</span>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group form-group--span">
+          <label class="ff-label">Workspace name <span class="req">*</span></label>
+          <input class="ff-input" formControlName="name" placeholder="My Company" autocomplete="off" />
+          <span class="field-error" *ngIf="f['name'].invalid && f['name'].touched">Required.</span>
+        </div>
+
+        <div class="form-group">
+          <label class="ff-label">URL slug <span class="req">*</span></label>
+          <div class="slug-wrap">
+            <span class="slug-wrap__prefix">formix.io/</span>
+            <input class="ff-input slug-wrap__input" formControlName="slug" placeholder="my-company" autocomplete="off" />
+          </div>
+          <span class="field-hint">Lowercase letters, numbers and hyphens only.</span>
+          <span class="field-error" *ngIf="f['slug'].invalid && f['slug'].touched">Use lowercase letters, numbers and hyphens.</span>
+        </div>
+
+        <div class="form-group">
+          <label class="ff-label">Website</label>
+          <input class="ff-input" formControlName="website" placeholder="https://example.com" />
+        </div>
+      </div>
+
+      <div class="s-card__footer">
+        <button
+          class="ff-btn primary sm"
+          (click)="save()"
+          [disabled]="workspaceForm.invalid || saving"
+        >
+          <mat-spinner *ngIf="saving" diameter="13" />
+          {{ saving ? 'Saving...' : 'Save changes' }}
+        </button>
+      </div>
+    </div>
+
+    <!-- ── Danger zone ── -->
+    <div class="danger-card">
+      <div class="danger-card__header">
+        <span class="danger-card__title">Danger zone</span>
+      </div>
+      <div class="danger-card__body">
+        <div class="danger-item">
+          <div class="danger-item__text">
+            <span class="danger-item__label">Delete workspace</span>
+            <span class="danger-item__desc">
+              Permanently delete this workspace, all spaces, forms and records. This cannot be undone.
+            </span>
+          </div>
+          <button class="ff-btn-danger">
+            <mat-icon>delete_outline</mat-icon>
+            Delete workspace
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </ng-container>
+</div>

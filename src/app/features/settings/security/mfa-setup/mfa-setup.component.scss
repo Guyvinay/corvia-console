@@ -1,0 +1,145 @@
+.setup-dialog {
+  display: flex; flex-direction: column;
+  width: 520px; max-height: 88vh;
+
+  &__header {
+    display: flex; align-items: flex-start; gap: 14px;
+    padding: 20px 22px 16px; border-bottom: 0.5px solid var(--ff-border); flex-shrink: 0;
+  }
+
+  &__icon {
+    width: 40px; height: 40px; border-radius: var(--r-lg); flex-shrink: 0;
+    background: var(--ff-accent-light); display: flex; align-items: center; justify-content: center;
+    mat-icon { font-size: 20px; width: 20px; height: 20px; color: var(--ff-accent); }
+  }
+
+  &__title { font-size: 15px; font-weight: 500; color: var(--ff-text-primary); margin: 0 0 3px; }
+  &__sub   { font-size: 12.5px; color: var(--ff-text-secondary); margin: 0; flex: 1; }
+
+  &__footer {
+    display: flex; align-items: center; justify-content: flex-end; gap: 10px;
+    padding: 14px 22px; border-top: 0.5px solid var(--ff-border); flex-shrink: 0;
+  }
+}
+
+.close-btn { color: var(--ff-text-tertiary) !important; margin: -4px -8px 0 0; flex-shrink: 0; }
+
+// ── Body ──────────────────────────────────────────────────────────────────────
+.setup-body {
+  flex: 1; overflow-y: auto; padding: 20px 22px;
+  display: flex; flex-direction: column; gap: 16px;
+}
+
+.setup-loading { display: flex; justify-content: center; padding: 40px; }
+
+// ── Steps guide ───────────────────────────────────────────────────────────────
+.setup-steps { display: flex; flex-direction: column; gap: 8px; }
+.setup-step {
+  display: flex; align-items: flex-start; gap: 10px; font-size: 13.5px; color: var(--ff-text-secondary);
+  &__num {
+    width: 22px; height: 22px; border-radius: 50%; background: var(--ff-accent-light);
+    color: var(--ff-accent); font-size: 11.5px; font-weight: 600;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px;
+  }
+}
+
+// ── QR code section ───────────────────────────────────────────────────────────
+.qr-section {
+  display: flex; flex-direction: column; align-items: center; gap: 12px;
+  padding: 16px; background: var(--ff-bg); border: 0.5px solid var(--ff-border); border-radius: var(--r-xl);
+}
+
+.qr-image img {
+  width: 180px; height: 180px; border-radius: var(--r-lg);
+  display: block;
+}
+
+.qr-uri-fallback {
+  display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center;
+  mat-icon { font-size: 40px; width: 40px; height: 40px; color: var(--ff-text-tertiary); }
+  p { font-size: 13px; color: var(--ff-text-secondary); margin: 0; }
+}
+
+.secret-key {
+  font-family: 'DM Mono', monospace; font-size: 13px; letter-spacing: 2px;
+  background: var(--ff-surface); border: 0.5px solid var(--ff-border);
+  padding: 6px 12px; border-radius: var(--r-md); display: block; text-align: center;
+}
+
+.qr-hint {
+  font-size: 12px; color: var(--ff-text-tertiary); text-align: center; margin: 0;
+}
+
+.secret-key-inline {
+  font-family: 'DM Mono', monospace; font-size: 11.5px; letter-spacing: 1px;
+  background: var(--ff-bg); border: 0.5px solid var(--ff-border);
+  padding: 1px 6px; border-radius: 4px;
+}
+
+// ── OTP input ─────────────────────────────────────────────────────────────────
+.otp-input {
+  font-family: 'DM Mono', monospace !important;
+  font-size: 22px !important;
+  letter-spacing: 8px !important;
+  text-align: center !important;
+  max-width: 200px !important;
+}
+
+// ── Verify form ───────────────────────────────────────────────────────────────
+.verify-form { display: flex; flex-direction: column; gap: 12px; }
+
+// ── Sent notice ───────────────────────────────────────────────────────────────
+.verify-sent-notice {
+  display: flex; align-items: flex-start; gap: 10px;
+  background: #f0fdf4; border: 0.5px solid #86efac; border-radius: var(--r-lg); padding: 12px 16px;
+  font-size: 13.5px; color: var(--ff-text-primary); line-height: 1.5;
+  mat-icon { color: #16a34a; font-size: 20px; width: 20px; height: 20px; flex-shrink: 0; margin-top: 1px; }
+  p { margin: 0; }
+}
+
+.resend-link {
+  display: inline-flex; align-items: center; gap: 5px;
+  background: none; border: none; cursor: pointer;
+  font-size: 12.5px; color: var(--ff-accent); font-family: 'DM Sans', sans-serif;
+  mat-icon { font-size: 14px; width: 14px; height: 14px; }
+  &:hover { text-decoration: underline; }
+}
+
+// ── Phone row ─────────────────────────────────────────────────────────────────
+.phone-row { display: flex; align-items: flex-start; gap: 10px; }
+
+// ── Security questions ────────────────────────────────────────────────────────
+.setup-hint { font-size: 13.5px; color: var(--ff-text-secondary); margin: 0; line-height: 1.6; }
+
+.question-group {
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 14px; background: var(--ff-bg); border: 0.5px solid var(--ff-border);
+  border-radius: var(--r-lg); margin-bottom: 10px;
+  &:last-child { margin-bottom: 0; }
+}
+
+.ff-select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a3a29e' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 10px center; padding-right: 32px; cursor: pointer;
+}
+
+// ── Done state ────────────────────────────────────────────────────────────────
+.setup-done {
+  display: flex; flex-direction: column; align-items: center;
+  padding: 40px 32px; gap: 12px; text-align: center;
+
+  .done-icon {
+    width: 60px; height: 60px; border-radius: 50%; background: #dcfce7;
+    display: flex; align-items: center; justify-content: center;
+    mat-icon { font-size: 30px; width: 30px; height: 30px; color: #16a34a; }
+  }
+
+  h3 { font-size: 17px; font-weight: 500; color: var(--ff-text-primary); margin: 0; }
+  p  { font-size: 13.5px; color: var(--ff-text-secondary); margin: 0; }
+}
+
+// ── Common form ───────────────────────────────────────────────────────────────
+.form-group { display: flex; flex-direction: column; gap: 5px; }
+.req        { color: #dc2626; margin-left: 2px; }
+.field-error { font-size: 11.5px; color: #dc2626; }

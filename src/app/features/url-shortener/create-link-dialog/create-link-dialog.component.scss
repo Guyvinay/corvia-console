@@ -1,0 +1,66 @@
+.dialog {
+  display: flex; flex-direction: column; max-height: 90vh;
+
+  &__header {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    padding: 20px 24px 16px; border-bottom: 0.5px solid var(--ff-border); flex-shrink: 0;
+  }
+  &__title { font-size: 15px; font-weight: 500; color: var(--ff-text-primary); margin: 0 0 4px; }
+  &__sub   { font-size: 13px; color: var(--ff-text-secondary); margin: 0; }
+  &__close { color: var(--ff-text-tertiary) !important; margin: -4px -8px 0 0; }
+  &__body  { padding: 20px 24px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 16px; }
+  &__footer {
+    display: flex; justify-content: flex-end; gap: 10px;
+    padding: 14px 24px; border-top: 0.5px solid var(--ff-border); flex-shrink: 0;
+  }
+}
+
+.form-group { display: flex; flex-direction: column; gap: 5px; }
+.form-row   { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+.req      { color: #dc2626; margin-left: 2px; }
+.optional { color: var(--ff-text-tertiary); font-size: 10.5px; font-weight: 400; text-transform: none; letter-spacing: 0; }
+
+.field-error { font-size: 11.5px; color: #dc2626; }
+.field-hint  { font-size: 11.5px; color: var(--ff-text-tertiary); }
+
+.ff-input--readonly { background: var(--ff-bg); color: var(--ff-text-secondary); cursor: default; }
+
+// ── Slug input ─────────────────────────────────────────────────────────────
+.slug-wrap {
+  display: flex; align-items: center;
+  border: 0.5px solid var(--ff-border-hover); border-radius: var(--r-md);
+  overflow: hidden; position: relative; transition: border-color 0.15s;
+  &:focus-within { border-color: var(--ff-accent-ring); }
+
+  &__prefix {
+    padding: 0 12px; font-size: 13px; color: var(--ff-text-tertiary);
+    background: var(--ff-bg); border-right: 0.5px solid var(--ff-border);
+    height: 38px; display: flex; align-items: center; white-space: nowrap; flex-shrink: 0;
+  }
+
+  &__input { border: none !important; border-radius: 0 !important; flex: 1; padding-right: 32px; }
+}
+
+.slug-spinner {
+  position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+}
+
+.slug-ok {
+  position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+  font-size: 17px; width: 17px; height: 17px; color: #16a34a;
+}
+
+// ── Advanced toggle ────────────────────────────────────────────────────────
+.advanced-toggle {
+  display: flex; align-items: center; gap: 4px;
+  background: none; border: none; cursor: pointer;
+  font-size: 12.5px; color: var(--ff-text-secondary);
+  font-family: 'DM Sans', sans-serif; padding: 0;
+  transition: color 0.1s;
+  &:hover { color: var(--ff-text-primary); }
+  mat-icon { font-size: 16px; width: 16px; height: 16px; }
+}
+
+.advanced-fields { animation: fadeIn 0.15s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }

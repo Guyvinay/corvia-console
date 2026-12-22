@@ -1,0 +1,34 @@
+@use '../shared' as *;
+
+.req { color: #dc2626; margin-left: 2px; }
+
+.slug-wrap {
+  display: flex;
+  align-items: center;
+  border: 0.5px solid var(--ff-border-hover);
+  border-radius: var(--r-md);
+  overflow: hidden;
+  transition: border-color 0.15s;
+
+  &:focus-within { border-color: var(--ff-accent-ring); }
+
+  &__prefix {
+    padding: 0 12px;
+    font-size: 13px;
+    color: var(--ff-text-tertiary);
+    background: var(--ff-bg);
+    border-right: 0.5px solid var(--ff-border);
+    height: 38px;
+    display: flex;
+    align-items: center;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  &__input {
+    border: none !important;
+    border-radius: 0 !important;
+    flex: 1;
+    &:focus { box-shadow: none !important; }
+  }
+}

@@ -1,0 +1,224 @@
+<div class="saml-dialog">
+
+  <!-- Header -->
+  <div class="saml-dialog__header">
+    <div class="saml-dialog__icon">
+      <mat-icon>corporate_fare</mat-icon>
+    </div>
+    <div class="saml-dialog__head-text">
+      <h2 class="saml-dialog__title">{{ isEdit ? 'Edit SAML Configuration' : 'Configure SAML SSO' }}</h2>
+      <p class="saml-dialog__sub">Connect your identity provider to enable enterprise single sign-on</p>
+    </div>
+    <button mat-icon-button class="close-btn" (click)="close()">
+      <mat-icon>close</mat-icon>
+    </button>
+  </div>
+
+  <!-- Tabs -->
+  <mat-tab-group [(selectedIndex)]="activeTab" class="saml-tabs" animationDuration="150ms">
+
+    <!-- ── Tab 1: Identity Provider ── -->
+    <mat-tab label="Identity Provider">
+      <div class="tab-body" [formGroup]="form">
+
+        <div class="section-hint">
+          <mat-icon>info_outline</mat-icon>
+          <span>Enter the details provided by your identity provider (Okta, Azure AD, Google Workspace, etc.)</span>
+        </div>
+
+        <div class="form-group">
+          <label class="ff-label">IdP Entity ID <span class="req">*</span></label>
+          <input
+            class="ff-input"
+            formControlName="idpEntityId"
+            placeholder="https://idp.example.com/entity-id"
+            autocomplete="off"
+          />
+          <span class="field-hint">The unique identifier for your identity provider (also called Issuer URI)</span>
+          <span class="field-error" *ngIf="f['idpEntityId'].invalid && f['idpEntityId'].touched">
+            Entity ID is required.
+          </span>
+        </div>
+
+        <div class="form-group">
+          <label class="ff-label">IdP SSO URL <span class="req">*</span></label>
+          <input
+            class="ff-input"
+            formControlName="idpSsoUrl"
+            placeholder="https://idp.example.com/sso/saml"
+            autocomplete="off"
+            type="url"
+          />
+          <span class="field-hint">The URL where SAML authentication requests should be sent</span>
+          <span class="field-error" *ngIf="f['idpSsoUrl'].invalid && f['idpSsoUrl'].touched">
+            Enter a valid SSO URL starting with https://
+          </span>
+        </div>
+
+        <div class="form-group">
+          <label class="ff-label">IdP X.509 Certificate <span class="req">*</span></label>
+          <div class="cert-wrap">
+            <!-- [type]="showCert ? 'text' : 'password'" -->
+            <textarea
+              class="ff-input ff-textarea cert-textarea"
+              formControlName="idpX509Certificate"
+              placeholder="-----BEGIN CERTIFICATE-----&#10;MIIDBTCCAe2gAwIBAgIQev...&#10;-----END CERTIFICATE-----"
+              rows="5"
+              autocomplete="off"
+              spellcheck="false"
+            ></textarea>
+            <button type="button" class="cert-toggle" (click)="showCert = !showCert">
+              <mat-icon>{{ showCert ? 'visibility_off' : 'visibility' }}</mat-icon>
+            </button>
+          </div>
+          <span class="field-hint">Paste the public X.509 certificate from your IdP (PEM format, with or without header/footer)</span>
+          <span class="field-error" *ngIf="f['idpX509Certificate'].invalid && f['idpX509Certificate'].touched">
+            Certificate is required.
+          </span>
+        </div>
+
+      </div>
+    </mat-tab>
+
+    <!-- ── Tab 2: Attribute Mapping ── -->
+    <mat-tab label="Attribute Mapping">
+      <div class="tab-body" [formGroup]="form">
+
+        <div class="section-hint">
+          <mat-icon>info_outline</mat-icon>
+          <span>Map the SAML assertion attributes from your IdP to the user fields in this application. These names must match what your IdP sends.</span>
+        </div>
+
+        <div class="attr-grid">
+          <div class="form-group">
+            <label class="ff-label">Email attribute <span class="req">*</span></label>
+            <input class="ff-input" formControlName="attrEmail" placeholder="email" autocomplete="off" />
+            <span class="field-hint">Usually <code>email</code> or <code>http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress</code></span>
+          </div>
+
+          <div class="form-group">
+            <label class="ff-label">First name attribute <span class="req">*</span></label>
+            <input class="ff-input" formControlName="attrFirstName" placeholder="firstName" autocomplete="off" />
+            <span class="field-hint">Usually <code>firstName</code> or <code>givenName</code></span>
+          </div>
+
+          <div class="form-group">
+            <label class="ff-label">Last name attribute <span class="req">*</span></label>
+            <input class="ff-input" formControlName="attrLastName" placeholder="lastName" autocomplete="off" />
+            <span class="field-hint">Usually <code>lastName</code> or <code>surname</code></span>
+          </div>
+
+          <div class="form-group">
+            <label class="ff-label">Role attribute <span class="optional-tag">optional</span></label>
+            <input class="ff-input" formControlName="attrRole" placeholder="role" autocomplete="off" />
+            <span class="field-hint">If provided, roles from your IdP will be mapped to system roles</span>
+          </div>
+        </div>
+
+      </div>
+    </mat-tab>
+
+    <!-- ── Tab 3: Options ── -->
+    <mat-tab label="Options">
+      <div class="tab-body" [formGroup]="form">
+
+        <div class="toggle-row">
+          <div class="toggle-row__text">
+            <div class="toggle-row__label">Sign SAML requests</div>
+            <div class="toggle-row__desc">Cryptographically sign authentication requests sent to the IdP. Recommended for production.</div>
+          </div>
+          <mat-slide-toggle formControlName="signRequests" color="primary" />
+        </div>
+
+        <div class="toggle-row">
+          <div class="toggle-row__text">
+            <div class="toggle-row__label">Force re-authentication</div>
+            <div class="toggle-row__desc">Require users to re-authenticate with the IdP even if they have an active session there.</div>
+          </div>
+          <mat-slide-toggle formControlName="forceAuthn" color="primary" />
+        </div>
+
+        <div class="toggle-row">
+          <div class="toggle-row__text">
+            <div class="toggle-row__label">Allow unsolicited responses</div>
+            <div class="toggle-row__desc">Accept IdP-initiated SSO flows (not recommended unless your IdP requires it).</div>
+          </div>
+          <mat-slide-toggle formControlName="allowUnsolicitedResponse" color="primary" />
+        </div>
+
+      </div>
+    </mat-tab>
+
+    <!-- ── Tab 4: SP Metadata (read-only, only when editing) ── -->
+    <mat-tab label="SP Metadata" *ngIf="isEdit && data.config">
+      <div class="tab-body">
+
+        <div class="section-hint">
+          <mat-icon>info_outline</mat-icon>
+          <span>Provide these values to your identity provider so it can trust and accept requests from this application.</span>
+        </div>
+
+        <div class="sp-field">
+          <div class="sp-field__label">SP Entity ID</div>
+          <div class="sp-field__value">
+            <code>{{ data.config.spEntityId }}</code>
+            <button class="copy-btn" (click)="copyToClipboard(data.config!.spEntityId)" title="Copy">
+              <mat-icon>content_copy</mat-icon>
+            </button>
+          </div>
+        </div>
+
+        <div class="sp-field">
+          <div class="sp-field__label">Assertion Consumer Service (ACS) URL</div>
+          <div class="sp-field__value">
+            <code>{{ data.config.spAcsUrl }}</code>
+            <button class="copy-btn" (click)="copyToClipboard(data.config!.spAcsUrl)" title="Copy">
+              <mat-icon>content_copy</mat-icon>
+            </button>
+          </div>
+        </div>
+
+        <div class="sp-field">
+          <div class="sp-field__label">SP Metadata URL</div>
+          <div class="sp-field__value">
+            <code>{{ data.config.spMetadataUrl }}</code>
+            <button class="copy-btn" (click)="copyToClipboard(data.config!.spMetadataUrl)" title="Copy">
+              <mat-icon>content_copy</mat-icon>
+            </button>
+          </div>
+          <div class="sp-field__hint">
+            Many IdPs can automatically import settings from this URL. Share it with your IdP administrator.
+          </div>
+        </div>
+
+        <div class="sp-field">
+          <div class="sp-field__label">Name ID format</div>
+          <div class="sp-field__value">
+            <code>urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress</code>
+          </div>
+        </div>
+
+      </div>
+    </mat-tab>
+
+  </mat-tab-group>
+
+  <!-- Footer -->
+  <div class="saml-dialog__footer">
+    <button class="ff-btn ghost sm" (click)="close()">Cancel</button>
+    <div class="footer-right">
+      <span *ngIf="activeTab < 2" class="next-hint">
+        Continue in next tabs to configure attribute mapping and options
+      </span>
+      <button
+        class="ff-btn primary"
+        (click)="save()"
+        [disabled]="form.invalid || saving"
+      >
+        <mat-spinner *ngIf="saving" diameter="14" />
+        {{ saving ? 'Saving…' : (isEdit ? 'Save changes' : 'Save configuration') }}
+      </button>
+    </div>
+  </div>
+
+</div>

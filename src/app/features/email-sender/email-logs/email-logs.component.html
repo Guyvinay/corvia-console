@@ -1,0 +1,349 @@
+<div class="email-logs-page">
+
+  <!-- Topbar -->
+  <div class="detail-topbar">
+    <div class="detail-topbar__left">
+      <button class="back-btn" (click)="goBack()"><mat-icon>arrow_back</mat-icon></button>
+      <nav class="breadcrumb">
+        <span class="breadcrumb__link" (click)="goBack()">Email Sender</span>
+        <mat-icon class="breadcrumb__sep">chevron_right</mat-icon>
+        <span class="breadcrumb__current">Elasticsearch Email Logs (email_index)</span>
+      </nav>
+    </div>
+    <div class="detail-topbar__right">
+      <button class="ff-btn primary sm" (click)="openResendDialog()">
+        <mat-icon>send</mat-icon>
+        Re-send Past Emails
+      </button>
+    </div>
+  </div>
+
+  <!-- Body -->
+  <div class="logs-body">
+
+    <!-- Multi-selection Action Banner -->
+    <div class="selection-banner" *ngIf="selectedEmailsSet.size > 0">
+      <div class="selection-banner__info">
+        <mat-icon>check_circle</mat-icon>
+        <span><strong>{{ selectedEmailsSet.size }}</strong> unique email(s) selected</span>
+      </div>
+      <div class="selection-banner__actions">
+        <button class="ff-btn primary sm" (click)="openResendDialog()">
+          <mat-icon>send</mat-icon> Re-send to {{ selectedEmailsSet.size }} Selected
+        </button>
+        <button class="ff-btn ghost sm" (click)="selectedEmailsSet.clear()">Clear Selection</button>
+      </div>
+    </div>
+    
+    <!-- Filter Bar -->
+    <div class="filter-bar">
+      <div class="search-box">
+        <mat-icon>search</mat-icon>
+        <input
+          type="text"
+          class="ff-input"
+          placeholder="Search by recipient email, name, or template..."
+          [(ngModel)]="searchQuery"
+          (keyup.enter)="onSearch()"
+        />
+        <button class="ff-btn primary sm" (click)="onSearch()">Search</button>
+      </div>
+
+      <div class="status-pills">
+        <span class="status-pills__label">Filter Status:</span>
+        <button
+          class="pill-btn"
+          [class.pill-btn--active]="selectedStatus === 'READY'"
+          (click)="onFilterStatus('READY')"
+        >READY</button>
+        <button
+          class="pill-btn"
+          [class.pill-btn--active]="selectedStatus === 'SENT'"
+          (click)="onFilterStatus('SENT')"
+        >SENT</button>
+        <button
+          class="pill-btn"
+          [class.pill-btn--active]="selectedStatus === 'SKIPPED'"
+          (click)="onFilterStatus('SKIPPED')"
+        >SKIPPED</button>
+        <button
+          class="pill-btn"
+          [class.pill-btn--active]="selectedStatus === 'FAILED'"
+          (click)="onFilterStatus('FAILED')"
+        >FAILED</button>
+      </div>
+    </div>
+
+    <!-- Data Table -->
+    <div class="table-container">
+      <div *ngIf="loading" class="loading-wrap">
+        <mat-spinner diameter="32"></mat-spinner>
+      </div>
+
+      <div *ngIf="!loading && logs.length === 0" class="empty-state">
+        <mat-icon>inbox</mat-icon>
+        <p>No email log entries found in index.</p>
+      </div>
+
+      <table *ngIf="!loading && logs.length > 0" class="logs-table">
+        <thead>
+          <tr>
+            <th style="width: 40px;">
+              <input type="checkbox" [checked]="isAllSelected()" (change)="toggleSelectAll()" />
+            </th>
+            <th>RECIPIENT EMAIL</th>
+            <th>NAME</th>
+            <th>TEMPLATE / SUBJECT</th>
+            <th>STATUS</th>
+            <th>LAST SENT / EVENT DATE</th>
+            <th>ACTIONS</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let doc of logs" class="log-row" (click)="openDetails(doc)">
+            <td (click)="$event.stopPropagation()">
+              <input
+                type="checkbox"
+                [checked]="isEmailSelected(doc.recipient?.email || doc.emailTo)"
+                (change)="toggleEmailSelect(doc.recipient?.email || doc.emailTo, $event)"
+              />
+            </td>
+            <td>
+              <div class="email-cell">
+                <span class="email-cell__text">{{ doc.recipient?.email || doc.emailTo || '—' }}</span>
+                <span *ngIf="doc.recipient?.valid === false" class="invalid-badge">Invalid Format</span>
+              </div>
+            </td>
+            <td>{{ doc.template?.variables?.name || doc.recipient?.name || '—' }}</td>
+            <td>
+              <div class="subject-cell">
+                <span class="subject-cell__template">{{ doc.template?.templateName || 'Template' }}</span>
+                <span class="subject-cell__text">{{ doc.template?.subject || '—' }}</span>
+              </div>
+            </td>
+            <td>
+              <span class="status-badge" [ngClass]="getStatusClass(doc.delivery?.status)">
+                {{ doc.delivery?.status || 'DRAFT' }}
+              </span>
+              <div *ngIf="doc.delivery?.opened || doc.delivery?.clicked" style="display:flex; gap:4px; margin-top:4px; flex-wrap:wrap;">
+                <span *ngIf="doc.delivery?.opened" class="chip-badge chip-badge--success" title="Opened {{ doc.delivery?.openCount }} time(s)">
+                  👁 Open ({{ doc.delivery?.openCount }})
+                </span>
+                <span *ngIf="doc.delivery?.clicked" class="chip-badge chip-badge--indigo" title="Clicked {{ doc.delivery?.clickCount }} time(s)">
+                  🔗 Click ({{ doc.delivery?.clickCount }})
+                </span>
+              </div>
+            </td>
+            <td>
+              {{ (doc.delivery?.lastSentAt || doc.system?.createdAt) ? ((doc.delivery?.lastSentAt || doc.system?.createdAt) | date:'medium') : '—' }}
+            </td>
+            <td>
+              <button class="icon-btn" title="View details & history" (click)="openDetails(doc); $event.stopPropagation()">
+                <mat-icon>visibility</mat-icon>
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Paginator -->
+    <div class="paginator-wrap">
+      <mat-paginator
+        [length]="totalElements"
+        [pageSize]="pageSize"
+        [pageSizeOptions]="[10, 25, 50, 100]"
+        (page)="onPageChange($event)"
+        showFirstLastButtons
+      ></mat-paginator>
+    </div>
+
+  </div>
+
+  <!-- Detail Drawer -->
+  <div class="drawer-overlay" *ngIf="drawerOpen" (click)="closeDrawer()"></div>
+  <aside class="detail-drawer" [class.detail-drawer--open]="drawerOpen">
+    <div class="drawer-header" *ngIf="selectedDoc">
+      <div class="drawer-header__title">
+        <h3>{{ selectedDoc.recipient?.email }}</h3>
+        <span class="status-badge" [ngClass]="getStatusClass(selectedDoc.delivery?.status)">
+          {{ selectedDoc.delivery?.status || 'DRAFT' }}
+        </span>
+      </div>
+      <button class="icon-btn" (click)="closeDrawer()"><mat-icon>close</mat-icon></button>
+    </div>
+
+    <div class="drawer-content" *ngIf="selectedDoc">
+      
+      <div class="info-section">
+        <h4>Recipient Metadata</h4>
+        <div class="meta-grid">
+          <div class="meta-item">
+            <span class="meta-item__label">Name</span>
+            <span class="meta-item__val">{{ selectedDoc.template?.variables?.name || selectedDoc.recipient?.name || '—' }}</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-item__label">Company</span>
+            <span class="meta-item__val">{{ selectedDoc.template?.variables?.company || '—' }}</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-item__label">Campaign ID</span>
+            <span class="meta-item__val font-mono">{{ selectedDoc.campaignId || '—' }}</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-item__label">Retry Count</span>
+            <span class="meta-item__val">{{ selectedDoc.delivery?.retryCount || 0 }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Engagement & Tracking Analytics -->
+      <div class="info-section">
+        <h4>Engagement & Tracking Analytics</h4>
+        <div class="meta-grid">
+          <div class="meta-item">
+            <span class="meta-item__label">Email Opened</span>
+            <span class="meta-item__val">
+              <span *ngIf="selectedDoc.delivery?.opened" class="chip-badge chip-badge--success">
+                👁 Opened ({{ selectedDoc.delivery?.openCount }}x)
+              </span>
+              <span *ngIf="!selectedDoc.delivery?.opened" class="chip-badge chip-badge--neutral">
+                Not opened yet
+              </span>
+            </span>
+          </div>
+          <div class="meta-item" *ngIf="selectedDoc.delivery?.opened">
+            <span class="meta-item__label">Last Opened At</span>
+            <span class="meta-item__val">{{ selectedDoc.delivery?.lastOpenedAt | date:'medium' }}</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-item__label">Link Clicked</span>
+            <span class="meta-item__val">
+              <span *ngIf="selectedDoc.delivery?.clicked" class="chip-badge chip-badge--indigo">
+                🔗 Clicked ({{ selectedDoc.delivery?.clickCount }}x)
+              </span>
+              <span *ngIf="!selectedDoc.delivery?.clicked" class="chip-badge chip-badge--neutral">
+                No clicks
+              </span>
+            </span>
+          </div>
+          <div class="meta-item" *ngIf="selectedDoc.delivery?.clicked">
+            <span class="meta-item__label">Last Clicked URL</span>
+            <span class="meta-item__val font-mono" style="word-break: break-all;">{{ selectedDoc.delivery?.lastClickedUrl || '—' }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="info-section" *ngIf="selectedDoc.delivery?.errorMessage">
+        <h4 class="text-danger">Delivery Log / Error</h4>
+        <div class="error-box">
+          {{ selectedDoc.delivery?.errorMessage }}
+        </div>
+      </div>
+
+      <!-- Recipient History across campaigns -->
+      <div class="info-section">
+        <h4>Sending History for Email ({{ recipientHistory.length }})</h4>
+        <div *ngIf="loadingHistory" class="small-loading">
+          <mat-spinner diameter="20"></mat-spinner>
+        </div>
+        <div *ngIf="!loadingHistory && recipientHistory.length === 0" class="history-empty">
+          No other history records.
+        </div>
+        <div *ngIf="!loadingHistory && recipientHistory.length > 0" class="history-list">
+          <div *ngFor="let h of recipientHistory; let idx = index" class="history-item" [class.history-item--expanded]="isHistoryExpanded(h.id || idx + '')">
+            <div class="history-item__head" (click)="toggleExpandHistory(h.id || idx + '')">
+              <div class="history-item__title">
+                <span class="status-badge" [ngClass]="getStatusClass(h.delivery?.status)">{{ h.delivery?.status || 'DRAFT' }}</span>
+                <span class="history-item__tmpl">{{ h.template?.templateName || 'Template' }}</span>
+              </div>
+              <div class="history-item__right">
+                <span class="history-item__date">{{ (h.delivery?.lastSentAt || h.system?.createdAt) | date:'short' }}</span>
+                <mat-icon class="expand-icon">{{ isHistoryExpanded(h.id || idx + '') ? 'expand_less' : 'expand_more' }}</mat-icon>
+              </div>
+            </div>
+            
+            <div class="history-item__body" (click)="toggleExpandHistory(h.id || idx + '')">
+              <div><strong>Subject:</strong> {{ h.template?.subject || h.content?.subject || '—' }}</div>
+              <div class="font-mono text-muted">Campaign: {{ h.campaignId || '—' }}</div>
+            </div>
+
+            <!-- Unfolded Details -->
+            <div *ngIf="isHistoryExpanded(h.id || idx + '')" class="history-item__details">
+              
+              <!-- Recipient & Delivery Metadata -->
+              <div class="meta-grid mt-2">
+                <div class="meta-item">
+                  <span class="meta-item__label">Recipient Name</span>
+                  <span class="meta-item__val">{{ h.template?.variables?.name || h.recipient?.name || '—' }}</span>
+                </div>
+                <div class="meta-item">
+                  <span class="meta-item__label">Company</span>
+                  <span class="meta-item__val">{{ h.template?.variables?.company || '—' }}</span>
+                </div>
+                <div class="meta-item">
+                  <span class="meta-item__label">Retry Count</span>
+                  <span class="meta-item__val">{{ h.delivery?.retryCount || 0 }}</span>
+                </div>
+                <div class="meta-item">
+                  <span class="meta-item__label">Sent Count</span>
+                  <span class="meta-item__val">{{ h.delivery?.sentCount || 0 }}</span>
+                </div>
+              </div>
+
+              <!-- Engagement & Tracking -->
+              <div class="meta-grid mt-2" style="background:#ffffff; padding:10px; border-radius:6px; border:1px solid #e5e7eb;">
+                <div class="meta-item">
+                  <span class="meta-item__label">Opened</span>
+                  <span class="meta-item__val">
+                    <span *ngIf="h.delivery?.opened" class="chip-badge chip-badge--success">
+                      👁 Opened ({{ h.delivery?.openCount }}x)
+                    </span>
+                    <span *ngIf="!h.delivery?.opened" class="chip-badge chip-badge--neutral">Not opened</span>
+                  </span>
+                </div>
+                <div class="meta-item" *ngIf="h.delivery?.opened">
+                  <span class="meta-item__label">Last Opened At</span>
+                  <span class="meta-item__val">{{ h.delivery?.lastOpenedAt | date:'medium' }}</span>
+                </div>
+                <div class="meta-item">
+                  <span class="meta-item__label">Clicked</span>
+                  <span class="meta-item__val">
+                    <span *ngIf="h.delivery?.clicked" class="chip-badge chip-badge--indigo">
+                      🔗 Clicked ({{ h.delivery?.clickCount }}x)
+                    </span>
+                    <span *ngIf="!h.delivery?.clicked" class="chip-badge chip-badge--neutral">No clicks</span>
+                  </span>
+                </div>
+                <div class="meta-item" *ngIf="h.delivery?.clicked">
+                  <span class="meta-item__label">Last Clicked URL</span>
+                  <span class="meta-item__val font-mono" style="word-break: break-all;">{{ h.delivery?.lastClickedUrl || '—' }}</span>
+                </div>
+              </div>
+
+              <!-- Error Log if present -->
+              <div *ngIf="h.delivery?.errorMessage" class="error-box mt-2">
+                <strong>Error:</strong> {{ h.delivery?.errorMessage }}
+              </div>
+
+              <!-- HTML Body Preview -->
+              <div *ngIf="h.template?.renderedBody || h.content?.body || h.content?.renderedBody" class="mt-2">
+                <span class="meta-item__label">Email Body Snapshot</span>
+                <div class="html-preview-box mt-1" [innerHTML]="h.template?.renderedBody || h.content?.body || h.content?.renderedBody"></div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Rendered HTML Content Snapshot -->
+      <div class="info-section" *ngIf="selectedDoc.content?.renderedBody">
+        <h4>Rendered Body Content</h4>
+        <div class="html-preview-box" [innerHTML]="selectedDoc.content?.renderedBody"></div>
+      </div>
+
+    </div>
+  </aside>
+
+</div>

@@ -1,0 +1,268 @@
+.saml-dialog {
+  display: flex;
+  flex-direction: column;
+  width: 640px;
+  max-height: 90vh;
+  overflow: hidden;
+
+  &__header {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 20px 22px 16px;
+    border-bottom: 0.5px solid var(--ff-border);
+    flex-shrink: 0;
+  }
+
+  &__icon {
+    width: 40px;
+    height: 40px;
+    border-radius: var(--r-lg);
+    background: var(--ff-accent-light);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    mat-icon { font-size: 20px; width: 20px; height: 20px; color: var(--ff-accent); }
+  }
+
+  &__head-text { flex: 1; }
+
+  &__title { font-size: 15px; font-weight: 500; color: var(--ff-text-primary); margin: 0 0 3px; }
+  &__sub   { font-size: 12.5px; color: var(--ff-text-secondary); margin: 0; }
+
+  &__footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 22px;
+    border-top: 0.5px solid var(--ff-border);
+    flex-shrink: 0;
+    background: var(--ff-surface);
+  }
+}
+
+.close-btn {
+  color: var(--ff-text-tertiary) !important;
+  margin: -4px -8px 0 0;
+  flex-shrink: 0;
+}
+
+// ── Tabs ──────────────────────────────────────────────────────────────────────
+.saml-tabs {
+  flex: 1;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+
+  ::ng-deep .mat-mdc-tab-header {
+    border-bottom: 0.5px solid var(--ff-border);
+    flex-shrink: 0;
+  }
+
+  ::ng-deep .mat-mdc-tab-body-wrapper {
+    flex: 1;
+    overflow: hidden;
+  }
+
+  ::ng-deep .mat-mdc-tab-body-content {
+    overflow-y: auto;
+    height: 100%;
+  }
+}
+
+// ── Tab body ──────────────────────────────────────────────────────────────────
+.tab-body {
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-height: 460px;
+  overflow-y: auto;
+}
+
+// ── Section hint ──────────────────────────────────────────────────────────────
+.section-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 14px;
+  background: #eff6ff;
+  border: 0.5px solid #bfdbfe;
+  border-radius: var(--r-md);
+  font-size: 12.5px;
+  color: #1d4ed8;
+  line-height: 1.5;
+
+  mat-icon { font-size: 16px; width: 16px; height: 16px; flex-shrink: 0; margin-top: 1px; }
+}
+
+// ── Form groups ───────────────────────────────────────────────────────────────
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.field-hint  { font-size: 11.5px; color: var(--ff-text-tertiary); line-height: 1.5; }
+.field-error { font-size: 11.5px; color: #dc2626; }
+.req         { color: #dc2626; margin-left: 2px; }
+
+.optional-tag {
+  font-size: 10px;
+  font-weight: 400;
+  color: var(--ff-text-tertiary);
+  text-transform: none;
+  letter-spacing: 0;
+  margin-left: 4px;
+}
+
+code {
+  font-family: 'DM Mono', monospace;
+  font-size: 11.5px;
+  background: var(--ff-bg);
+  border: 0.5px solid var(--ff-border);
+  padding: 1px 5px;
+  border-radius: 4px;
+  word-break: break-all;
+}
+
+// ── Certificate textarea ──────────────────────────────────────────────────────
+.cert-wrap {
+  position: relative;
+}
+
+.cert-textarea {
+  font-family: 'DM Mono', monospace !important;
+  font-size: 11.5px !important;
+  line-height: 1.6 !important;
+  resize: vertical;
+  min-height: 110px;
+  padding-right: 40px !important;
+}
+
+.ff-textarea {
+  resize: vertical;
+  line-height: 1.6;
+}
+
+.cert-toggle {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 26px;
+  height: 26px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  color: var(--ff-text-tertiary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-sm);
+  &:hover { background: var(--ff-bg); color: var(--ff-text-primary); }
+  mat-icon { font-size: 16px; width: 16px; height: 16px; }
+}
+
+// ── Attribute grid ────────────────────────────────────────────────────────────
+.attr-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+// ── Toggle rows ───────────────────────────────────────────────────────────────
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 14px 0;
+  border-bottom: 0.5px solid var(--ff-border);
+
+  &:last-child { border-bottom: none; }
+
+  &__text { flex: 1; }
+
+  &__label {
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--ff-text-primary);
+    margin-bottom: 3px;
+  }
+
+  &__desc {
+    font-size: 12px;
+    color: var(--ff-text-secondary);
+    line-height: 1.5;
+  }
+}
+
+// ── SP metadata fields ────────────────────────────────────────────────────────
+.sp-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px;
+  background: var(--ff-bg);
+  border: 0.5px solid var(--ff-border);
+  border-radius: var(--r-lg);
+
+  &__label {
+    font-size: 11px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: var(--ff-text-tertiary);
+  }
+
+  &__value {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+
+    code {
+      flex: 1;
+      font-size: 12px;
+      padding: 4px 8px;
+      background: var(--ff-surface);
+    }
+  }
+
+  &__hint {
+    font-size: 11.5px;
+    color: var(--ff-text-tertiary);
+    line-height: 1.5;
+  }
+}
+
+.copy-btn {
+  width: 26px;
+  height: 26px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  color: var(--ff-text-tertiary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-sm);
+  flex-shrink: 0;
+  &:hover { background: var(--ff-border); color: var(--ff-text-primary); }
+  mat-icon { font-size: 14px; width: 14px; height: 14px; }
+}
+
+// ── Footer ────────────────────────────────────────────────────────────────────
+.footer-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.next-hint {
+  font-size: 12px;
+  color: var(--ff-text-tertiary);
+  max-width: 280px;
+  line-height: 1.4;
+}

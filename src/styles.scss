@@ -1,0 +1,220 @@
+@use '@angular/material' as mat;
+
+// ─── Material Theme ──────────────────────────────────────────────────────────
+$ff-primary: mat.m2-define-palette((
+  50: #ede9fe, 100: #ddd6fe, 200: #c4b5fd, 300: #a78bfa,
+  400: #818cf8, 500: #6366f1, 600: #4f46e5, 700: #4338ca,
+  800: #3730a3, 900: #312e81,
+  A100: #c4b5fd, A200: #818cf8, A400: #6366f1, A700: #4338ca,
+  contrast: (
+    50: #1e1b4b, 100: #1e1b4b, 200: #1e1b4b, 300: #1e1b4b,
+    400: #fff, 500: #fff, 600: #fff, 700: #fff, 800: #fff, 900: #fff
+  )
+), 700, 400, 900);
+
+$ff-accent : mat.m2-define-palette(mat.$m2-green-palette, 600, 400, 800);
+$ff-warn   : mat.m2-define-palette(mat.$m2-red-palette, 600);
+
+$ff-theme: mat.m2-define-light-theme((
+  color: (primary: $ff-primary, accent: $ff-accent, warn: $ff-warn),
+  typography: mat.m2-define-typography-config($font-family: "'DM Sans', sans-serif"),
+  density: -1,
+));
+
+@include mat.core();
+@include mat.all-component-themes($ff-theme);
+
+// ─── Design Tokens ───────────────────────────────────────────────────────────
+:root {
+  --ff-bg:           #fafaf9;
+  --ff-surface:      #ffffff;
+  --ff-border:       #e5e4e0;
+  --ff-border-hover: #c7c6c2;
+
+  --ff-text-primary:   #111110;
+  --ff-text-secondary: #6b6a66;
+  --ff-text-tertiary:  #a3a29e;
+
+  --ff-accent:       #4338ca;
+  --ff-accent-light: #ede9fe;
+  --ff-accent-hover: #312e81;
+  --ff-accent-ring:  #a5b4fc;
+
+  // Field type palette
+  --ft-text-bg: #e0e7ff;     --ft-text-fg: #3730a3;
+  --ft-email-bg: #d1fae5;    --ft-email-fg: #065f46;
+  --ft-number-bg: #fef3c7;   --ft-number-fg: #92400e;
+  --ft-date-bg: #e0f2fe;     --ft-date-fg: #0c4a6e;
+  --ft-select-bg: #fce7f3;   --ft-select-fg: #831843;
+  --ft-checkbox-bg: #f3e8ff; --ft-checkbox-fg: #581c87;
+  --ft-textarea-bg: #f1f5f9; --ft-textarea-fg: #334155;
+  --ft-file-bg: #fff7ed;     --ft-file-fg: #7c2d12;
+
+  // Status badges
+  --badge-active-bg: #dcfce7;   --badge-active-fg: #166534;
+  --badge-draft-bg: #f3f4f6;    --badge-draft-fg: #4b5563;
+  --badge-archived-bg: #fef9c3; --badge-archived-fg: #713f12;
+  --badge-published-bg: #dcfce7;--badge-published-fg: #166534;
+
+  // Layout
+  --sidebar-width: 220px;
+  --topbar-height: 52px;
+
+  // Radius
+  --r-sm: 6px;
+  --r-md: 8px;
+  --r-lg: 10px;
+  --r-xl: 12px;
+}
+
+// ─── Reset ───────────────────────────────────────────────────────────────────
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  color: var(--ff-text-primary);
+  background: var(--ff-bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+// ─── Global Utilities ────────────────────────────────────────────────────────
+
+// Status badges
+.ff-badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 500;
+  padding: 3px 8px;
+  border-radius: 20px;
+  white-space: nowrap;
+  &.active    { background: var(--badge-active-bg);    color: var(--badge-active-fg); }
+  &.draft     { background: var(--badge-draft-bg);     color: var(--badge-draft-fg); border: 0.5px solid var(--ff-border); }
+  &.archived  { background: var(--badge-archived-bg);  color: var(--badge-archived-fg); }
+  &.published { background: var(--badge-published-bg); color: var(--badge-published-fg); }
+}
+
+// Field type badges
+.ff-type-badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 10.5px;
+  font-weight: 500;
+  padding: 2px 7px;
+  border-radius: 4px;
+  letter-spacing: 0.3px;
+  &.TEXT     { background: var(--ft-text-bg);     color: var(--ft-text-fg); }
+  &.EMAIL    { background: var(--ft-email-bg);    color: var(--ft-email-fg); }
+  &.NUMBER   { background: var(--ft-number-bg);   color: var(--ft-number-fg); }
+  &.DATE     { background: var(--ft-date-bg);     color: var(--ft-date-fg); }
+  &.SELECT   { background: var(--ft-select-bg);   color: var(--ft-select-fg); }
+  &.CHECKBOX { background: var(--ft-checkbox-bg); color: var(--ft-checkbox-fg); }
+  &.TEXTAREA { background: var(--ft-textarea-bg); color: var(--ft-textarea-fg); }
+  &.FILE     { background: var(--ft-file-bg);     color: var(--ft-file-fg); }
+}
+
+// Buttons
+.ff-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: var(--r-md);
+  font-size: 13px;
+  font-weight: 500;
+  font-family: 'DM Sans', sans-serif;
+  cursor: pointer;
+  border: none;
+  transition: background 0.15s, color 0.15s;
+  white-space: nowrap;
+  text-decoration: none;
+  mat-icon { font-size: 16px; width: 16px; height: 16px; }
+  &.primary {
+    background: #1e1b4b; color: #e0e7ff;
+    &:hover:not(:disabled) { background: #312e81; }
+    &:disabled { opacity: 0.5; cursor: not-allowed; }
+  }
+  &.outline {
+    background: none; border: 0.5px solid var(--ff-border-hover); color: var(--ff-text-secondary);
+    &:hover { background: var(--ff-bg); color: var(--ff-text-primary); }
+  }
+  &.ghost {
+    background: none; color: var(--ff-text-secondary);
+    &:hover { background: var(--ff-bg); color: var(--ff-text-primary); }
+  }
+  &.sm { padding: 5px 11px; font-size: 12px; }
+}
+
+// Form inputs
+.ff-input {
+  width: 100%;
+  padding: 8px 12px;
+  font-size: 13.5px;
+  font-family: 'DM Sans', sans-serif;
+  border: 0.5px solid var(--ff-border-hover);
+  border-radius: var(--r-md);
+  background: var(--ff-surface);
+  color: var(--ff-text-primary);
+  outline: none;
+  transition: border-color 0.15s;
+  &:focus { border-color: var(--ff-accent-ring); }
+  &::placeholder { color: var(--ff-text-tertiary); }
+}
+
+.ff-label {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--ff-text-secondary);
+  margin-bottom: 5px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.ff-divider { border: none; border-top: 0.5px solid var(--ff-border); margin: 0; }
+
+// ─── Material Overrides ──────────────────────────────────────────────────────
+.ff-dialog .mat-mdc-dialog-container .mdc-dialog__surface {
+  border-radius: var(--r-xl) !important;
+  box-shadow: 0 8px 32px rgba(0,0,0,.12) !important;
+  background: var(--ff-surface) !important;   // ← pulls from ThemeService
+  color: var(--ff-text-primary) !important;   // ← text inherits too
+}
+
+.ff-bio-dialog {
+  max-width: 95vw !important;
+  .mat-mdc-dialog-container .mdc-dialog__surface {
+    max-width: 95vw !important;
+    width: 880px !important;
+    padding: 0 !important;
+    border-radius: var(--r-xl) !important;
+  }
+}
+
+.mat-mdc-menu-panel {
+  border-radius: var(--r-lg) !important;
+  border: 0.5px solid var(--ff-border) !important;
+  background: var(--ff-surface) !important;   // ← pulls from ThemeService
+  color: var(--ff-text-primary) !important;   // ← text inherits too
+  box-shadow: 0 4px 16px rgba(0,0,0,.08) !important;
+  min-width: 160px !important;
+}
+.mat-mdc-menu-item {
+  color: var(--ff-text-primary) !important;   // ← text inherits too
+}
+
+.mat-mdc-menu-item {
+  font-family: 'DM Sans', sans-serif !important;
+  font-size: 13.5px !important;
+}
+
+// ─── Scrollbars ──────────────────────────────────────────────────────────────
+::-webkit-scrollbar       { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #707275;; border-radius: 2px; }
+// ::-webkit-scrollbar-thumb { background: var(--ff-border); border-radius: 2px; }
+::-webkit-scrollbar-thumb:hover { background: var(--ff-border-hover); }

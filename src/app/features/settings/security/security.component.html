@@ -1,0 +1,322 @@
+<div class="settings-view">
+
+  <!-- Header -->
+  <div class="page-header">
+    <div class="page-header__text">
+      <h2 class="page-header__title">Security</h2>
+      <p class="page-header__sub">Manage authentication methods, MFA policies, and single sign-on</p>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div *ngIf="loading" class="state-center">
+    <mat-spinner diameter="28" />
+  </div>
+
+  <ng-container *ngIf="!loading && policy">
+
+    <!-- ── JWT Token Expiration & Security Settings ── -->
+    <div class="s-card">
+      <div class="s-card__header">
+        <div>
+          <div class="s-card__title">JWT Session & Token Expiry Settings</div>
+          <div class="s-card__desc">
+            Configure tenant-specific expiration rules for access and refresh tokens
+          </div>
+        </div>
+        <button class="ff-btn primary sm" (click)="saveJwtSettings()" [disabled]="savingJwt">
+          <mat-icon *ngIf="!savingJwt">save</mat-icon>
+          <mat-spinner diameter="16" *ngIf="savingJwt"></mat-spinner>
+          <span>Save Settings</span>
+        </button>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Access Token Expiry (minutes)</label>
+          <input
+            type="number"
+            min="1"
+            max="10080"
+            [(ngModel)]="jwtSettings.accessTokenExpiryMinutes"
+            class="ff-input"
+            placeholder="60"
+          />
+          <span class="field-hint">
+            Recommended: 15 to 60 minutes for security ({{ jwtSettings.accessTokenExpiryMinutes || 0 }} min)
+          </span>
+        </div>
+
+        <div class="form-group">
+          <label>Refresh Token Expiry (minutes)</label>
+          <input
+            type="number"
+            min="1"
+            max="525600"
+            [(ngModel)]="jwtSettings.refreshTokenExpiryMinutes"
+            class="ff-input"
+            placeholder="43200"
+          />
+          <span class="field-hint">
+            43,200 mins = 30 days (≈ {{ (jwtSettings.refreshTokenExpiryMinutes / 1440).toFixed(1) }} days)
+          </span>
+        </div>
+      </div>
+
+      <div class="policy-hint" [class.policy-hint--on]="jwtSettings.enableTokenRotation" style="border-top: 0.5px solid var(--ff-border);">
+        <mat-icon>{{ jwtSettings.enableTokenRotation ? 'sync' : 'sync_disabled' }}</mat-icon>
+        <div style="flex: 1; display: flex; align-items: center; justify-content: space-between;">
+          <div>
+            <strong>Automatic Refresh Token Rotation</strong>
+            <div style="font-size: 12px; color: var(--ff-text-secondary); margin-top: 2px;">
+              Issue a new refresh token every time access token is renewed
+            </div>
+          </div>
+          <mat-slide-toggle
+            [(ngModel)]="jwtSettings.enableTokenRotation"
+            color="primary"
+          />
+        </div>
+      </div>
+    </div>
+
+    <!-- ── MFA Policy ── -->
+    <div class="s-card">
+      <div class="s-card__header">
+        <div>
+          <div class="s-card__title">Multi-factor authentication policy</div>
+          <div class="s-card__desc">
+            Require at least one MFA method at every sign-in
+          </div>
+        </div>
+        <mat-slide-toggle
+          [checked]="policy.requireAny"
+          (change)="toggleRequireAny($event.checked)"
+          color="primary"
+        />
+      </div>
+
+      <div class="policy-hint" [class.policy-hint--on]="policy.requireAny">
+        <mat-icon>{{ policy.requireAny ? 'verified_user' : 'shield' }}</mat-icon>
+        <span *ngIf="policy.requireAny">MFA is <strong>required</strong> — users must pass at least one registered method on every login.</span>
+        <span *ngIf="!policy.requireAny">MFA is <strong>optional</strong> — users may log in without a second factor.</span>
+      </div>
+    </div>
+
+    <!-- ── Registered MFA Methods ── -->
+    <div class="s-card">
+      <div class="s-card__header">
+        <div>
+          <div class="s-card__title">Registered methods</div>
+          <div class="s-card__desc">
+            Drag to set priority order · {{ policy.methods.length }} method{{ policy.methods.length !== 1 ? 's' : '' }} registered
+          </div>
+        </div>
+        <button class="ff-btn primary sm" [matMenuTriggerFor]="addMenu">
+          <mat-icon>add</mat-icon>
+          Add method
+        </button>
+      </div>
+
+      <!-- Add method menu -->
+      <mat-menu #addMenu="matMenu">
+        <ng-container *ngFor="let opt of mfaOptions">
+          <button mat-menu-item (click)="addMfa(opt)" [disabled]="!canAdd(opt.type)">
+            <mat-icon [style.color]="opt.color">{{ opt.icon }}</mat-icon>
+            <span>{{ opt.label }}</span>
+            <span *ngIf="!canAdd(opt.type) && opt.type !== 'HARDWARE_KEY'" class="menu-tag">Enrolled</span>
+            <span *ngIf="opt.type === 'HARDWARE_KEY'" class="menu-tag">Soon</span>
+          </button>
+        </ng-container>
+      </mat-menu>
+
+      <!-- Empty state -->
+      <div *ngIf="policy.methods.length === 0" class="state-center">
+        <mat-icon>lock_open</mat-icon>
+        <p class="state-center__title">No MFA methods</p>
+        <p class="state-center__sub">Add an authenticator app, email OTP, or other method to secure your account.</p>
+      </div>
+
+      <!-- Drag list -->
+      <div
+        cdkDropList
+        [cdkDropListData]="policy.methods"
+        (cdkDropListDropped)="dropMethod($event)"
+        class="method-list"
+        *ngIf="policy.methods.length > 0"
+      >
+        <div
+          *ngFor="let method of policy.methods; let i = index"
+          cdkDrag
+          class="method-row"
+        >
+          <!-- Drag handle -->
+          <div cdkDragHandle class="drag-handle" title="Drag to reorder">
+            <mat-icon>drag_indicator</mat-icon>
+          </div>
+
+          <!-- Order badge -->
+          <div class="method-order">{{ i + 1 }}</div>
+
+          <!-- Icon -->
+          <div class="method-icon" [style.background]="methodOption(method.type).color + '18'">
+            <mat-icon [style.color]="methodOption(method.type).color">{{ methodOption(method.type).icon }}</mat-icon>
+          </div>
+
+          <!-- Info -->
+          <div class="method-info">
+            <div class="method-info__name">{{ methodOption(method.type).label }}</div>
+            <div class="method-info__meta">
+              <span *ngIf="methodMeta(method)" class="method-info__value">{{ methodMeta(method) }}</span>
+              <span class="method-info__dot" *ngIf="methodMeta(method) && method.enrolledAt">·</span>
+              <span *ngIf="method.enrolledAt">Enrolled {{ method.enrolledAt | date:'mediumDate' }}</span>
+              <span class="method-info__dot" *ngIf="method.lastUsedAt">·</span>
+              <span *ngIf="method.lastUsedAt">Last used {{ method.lastUsedAt | date:'mediumDate' }}</span>
+            </div>
+          </div>
+
+          <!-- Enforcement badge + menu -->
+          <div class="method-actions">
+            <span class="enf-badge" [class]="enforcementClass(method.enforcement)">
+              {{ enforcementLabel(method.enforcement) }}
+            </span>
+            <button class="icon-btn" [matMenuTriggerFor]="methodMenu">
+              <mat-icon>more_horiz</mat-icon>
+            </button>
+            <mat-menu #methodMenu="matMenu">
+              <div class="menu-section-label">Set enforcement</div>
+              <button mat-menu-item (click)="setEnforcement(method, 'REQUIRED')" [disabled]="method.enforcement === 'REQUIRED'">
+                <mat-icon style="color:#16a34a">verified_user</mat-icon> Required
+              </button>
+              <button mat-menu-item (click)="setEnforcement(method, 'OPTIONAL')" [disabled]="method.enforcement === 'OPTIONAL'">
+                <mat-icon style="color:#2563eb">shield</mat-icon> Optional
+              </button>
+              <button mat-menu-item (click)="setEnforcement(method, 'DISABLED')" [disabled]="method.enforcement === 'DISABLED'">
+                <mat-icon style="color:#6b7280">shield_off</mat-icon> Disabled
+              </button>
+              <hr class="menu-divider">
+              <button mat-menu-item class="menu-danger" (click)="removeMethod(method)">
+                <mat-icon>delete_outline</mat-icon> Remove
+              </button>
+            </mat-menu>
+          </div>
+
+          <!-- Drag preview -->
+          <div *cdkDragPreview class="method-drag-preview">
+            <mat-icon>{{ methodOption(method.type).icon }}</mat-icon>
+            {{ methodOption(method.type).label }}
+          </div>
+        </div>
+      </div>
+
+      <!-- Saving order -->
+      <div *ngIf="savingOrder" class="saving-hint">
+        <mat-spinner diameter="14" /> Saving order…
+      </div>
+    </div>
+
+    <!-- ── Available methods grid (not yet enrolled) ── -->
+    <div class="s-card">
+      <div class="s-card__header">
+        <div>
+          <div class="s-card__title">Available methods</div>
+          <div class="s-card__desc">Authentication methods you can add to your account</div>
+        </div>
+      </div>
+      <div class="methods-grid">
+        <div *ngFor="let opt of mfaOptions" class="method-card" [class.method-card--enrolled]="!canAdd(opt.type)">
+          <div class="method-card__icon" [style.background]="opt.color + '18'">
+            <mat-icon [style.color]="opt.color">{{ opt.icon }}</mat-icon>
+          </div>
+          <div class="method-card__body">
+            <div class="method-card__name">{{ opt.label }}</div>
+            <div class="method-card__desc">{{ opt.desc }}</div>
+          </div>
+          <div class="method-card__action">
+            <span *ngIf="!canAdd(opt.type) && opt.type !== 'HARDWARE_KEY'" class="enf-badge badge--green">
+              <mat-icon>check</mat-icon> Enrolled
+            </span>
+            <span *ngIf="opt.type === 'HARDWARE_KEY'" class="enf-badge badge--grey">Soon</span>
+            <button
+              *ngIf="canAdd(opt.type) && opt.type !== 'HARDWARE_KEY'"
+              class="ff-btn outline sm"
+              (click)="addMfa(opt)"
+            >
+              <mat-icon>add</mat-icon> Set up
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── SAML / SSO ── -->
+    <div class="s-card">
+      <div class="s-card__header">
+        <div>
+          <div class="s-card__title">SAML Single Sign-On</div>
+          <div class="s-card__desc">
+            Let users sign in via your organisation's identity provider
+          </div>
+        </div>
+        <div class="header-actions">
+          <ng-container *ngIf="samlConfig">
+            <span class="enf-badge" [class]="samlStatusClass(samlConfig.status)">{{ samlConfig.status | titlecase }}</span>
+            <button class="ff-btn outline sm" (click)="verifySaml()">
+              <mat-icon>verified</mat-icon> Verify
+            </button>
+            <button class="ff-btn outline sm" (click)="openSamlSetup()">
+              <mat-icon>edit</mat-icon> Edit
+            </button>
+            <button class="ff-btn-danger" (click)="deleteSaml()">
+              <mat-icon>delete_outline</mat-icon> Remove
+            </button>
+          </ng-container>
+          <button *ngIf="!samlConfig" class="ff-btn primary sm" (click)="openSamlSetup()">
+            <mat-icon>add</mat-icon> Configure SAML
+          </button>
+        </div>
+      </div>
+
+      <!-- Not configured -->
+      <div *ngIf="!samlConfig" class="saml-empty">
+        <div class="saml-empty__icon">
+          <mat-icon>corporate_fare</mat-icon>
+        </div>
+        <div class="saml-empty__body">
+          <p class="saml-empty__title">No SAML configuration</p>
+          <p class="saml-empty__desc">Connect your identity provider (Okta, Azure AD, etc.) to enable enterprise SSO alongside your existing OAuth login.</p>
+        </div>
+      </div>
+
+      <!-- Configured -->
+      <div *ngIf="samlConfig" class="info-grid">
+        <div class="info-cell">
+          <div class="info-label">IdP Entity ID</div>
+          <div class="info-value mono">{{ samlConfig.idpEntityId }}</div>
+        </div>
+        <div class="info-cell">
+          <div class="info-label">IdP SSO URL</div>
+          <div class="info-value mono">{{ samlConfig.idpSsoUrl }}</div>
+        </div>
+        <div class="info-cell">
+          <div class="info-label">SP Entity ID (your app)</div>
+          <div class="info-value mono">{{ samlConfig.spEntityId }}</div>
+        </div>
+        <div class="info-cell">
+          <div class="info-label">ACS URL</div>
+          <div class="info-value mono">{{ samlConfig.spAcsUrl }}</div>
+        </div>
+        <div class="info-cell info-cell--full">
+          <div class="info-label">SP Metadata URL</div>
+          <div class="info-value mono copy-row">
+            {{ samlConfig.spMetadataUrl }}
+            <button class="icon-btn" title="Copy" (click)="$event.preventDefault()">
+              <mat-icon>content_copy</mat-icon>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </ng-container>
+</div>

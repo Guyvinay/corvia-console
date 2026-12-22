@@ -1,0 +1,120 @@
+<div class="np-page">
+
+  <!-- Header -->
+  <div class="np-header">
+    <div class="np-header__left">
+      <a routerLink=".." class="np-back-btn">
+        <mat-icon>arrow_back</mat-icon>
+      </a>
+      <div>
+        <h1 class="np-header__title">Notification preferences</h1>
+        <p class="np-header__sub">Choose how you'd like to be notified for each event type</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Channel legend -->
+  <div class="np-legend">
+    <div class="np-legend__col np-legend__col--spacer">EVENT TYPE</div>
+    <div class="np-legend__col">
+      <mat-icon>notifications</mat-icon>
+      <span>In-app</span>
+    </div>
+    <div class="np-legend__col">
+      <mat-icon>mail_outline</mat-icon>
+      <span>Email</span>
+    </div>
+    <div class="np-legend__col">
+      <mat-icon>phone_iphone</mat-icon>
+      <span>Push</span>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div *ngIf="loading" class="np-state">
+    <mat-spinner diameter="26" />
+  </div>
+
+  <!-- Groups -->
+  <ng-container *ngIf="!loading">
+    <div *ngFor="let group of grouped" class="np-group">
+
+      <!-- Group header row -->
+      <div class="np-group__header">
+        <span class="np-group__label">{{ group.group }}</span>
+        <!-- Group-level toggles -->
+        <div class="np-group__toggles">
+          <div class="np-toggle-cell">
+            <mat-slide-toggle
+              color="primary"
+              [checked]="isGroupAllEnabled(group, 'inApp')"
+              (change)="toggleGroupChannel(group, 'inApp', $event.checked)"
+              matTooltip="Toggle all in-app"
+            />
+          </div>
+          <div class="np-toggle-cell">
+            <mat-slide-toggle
+              color="primary"
+              [checked]="isGroupAllEnabled(group, 'email')"
+              (change)="toggleGroupChannel(group, 'email', $event.checked)"
+              matTooltip="Toggle all email"
+            />
+          </div>
+          <div class="np-toggle-cell">
+            <mat-slide-toggle
+              color="primary"
+              [checked]="isGroupAllEnabled(group, 'push')"
+              (change)="toggleGroupChannel(group, 'push', $event.checked)"
+              matTooltip="Toggle all push"
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- Preference rows -->
+      <div class="np-pref-row" *ngFor="let pref of group.prefs">
+        <div class="np-pref-row__info">
+          <div
+            class="np-pref-row__icon"
+            [style.background]="pref.meta.color + '14'"
+          >
+            <mat-icon [style.color]="pref.meta.color">{{ pref.meta.icon }}</mat-icon>
+          </div>
+          <div class="np-pref-row__text">
+            <span class="np-pref-row__label">{{ pref.meta.label }}</span>
+          </div>
+        </div>
+
+        <div class="np-pref-row__toggles">
+          <!-- In-app -->
+          <div class="np-toggle-cell">
+            <mat-slide-toggle
+              color="primary"
+              [checked]="pref.inApp"
+              (change)="toggle(pref, 'inApp', $event.checked)"
+            />
+          </div>
+          <!-- Email -->
+          <div class="np-toggle-cell">
+            <mat-slide-toggle
+              color="primary"
+              [checked]="pref.email"
+              (change)="toggle(pref, 'email', $event.checked)"
+            />
+          </div>
+          <!-- Push -->
+          <div class="np-toggle-cell">
+            <mat-slide-toggle
+              color="primary"
+              [checked]="pref.push"
+              (change)="toggle(pref, 'push', $event.checked)"
+            />
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </ng-container>
+
+</div>
+

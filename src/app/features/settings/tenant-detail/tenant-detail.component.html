@@ -1,0 +1,208 @@
+<div class="detail-page">
+
+  <!-- Topbar -->
+  <div class="detail-topbar">
+    <div class="detail-topbar__left">
+      <button class="back-btn" (click)="goBack()"><mat-icon>arrow_back</mat-icon></button>
+      <nav class="breadcrumb">
+        <span class="breadcrumb__link" (click)="goBack()">Tenant Management</span>
+        <mat-icon class="breadcrumb__sep">chevron_right</mat-icon>
+        <span class="breadcrumb__current">{{ tenant?.tenantName ?? '…' }}</span>
+      </nav>
+    </div>
+
+    <div class="detail-topbar__right" *ngIf="tenant">
+      <span class="status-badge" [ngClass]="tenant.tenantActive ? 'badge--active' : 'badge--inactive'">
+        {{ tenant.tenantActive ? 'Active' : 'Deactivated' }}
+      </span>
+
+      <!-- Plan Menu -->
+      <button class="ff-btn outline sm" [matMenuTriggerFor]="planMenu">
+        <mat-icon class="btn-icon">workspace_premium</mat-icon>
+        <span>Plan: {{ tenant.plan || 'ENTERPRISE' }}</span>
+        <mat-icon class="btn-icon-right">expand_more</mat-icon>
+      </button>
+      <mat-menu #planMenu="matMenu">
+        <button mat-menu-item *ngFor="let p of plans" (click)="changePlan(p)" [disabled]="tenant.plan === p.value">
+          <mat-icon>{{ tenant.plan === p.value ? 'check' : 'radio_button_unchecked' }}</mat-icon>
+          <span>{{ p.label }}</span>
+        </button>
+      </mat-menu>
+
+      <!-- Actions -->
+      <button *ngIf="tenant.tenantActive" class="ff-btn outline sm" (click)="suspend()">
+        <mat-icon>pause_circle</mat-icon>
+        Deactivate
+      </button>
+      <button *ngIf="!tenant.tenantActive" class="ff-btn primary sm" (click)="reactivate()">
+        <mat-icon>play_circle</mat-icon>
+        Activate
+      </button>
+    </div>
+  </div>
+
+  <div *ngIf="loading" class="state-center"><mat-spinner diameter="28" /></div>
+
+  <div *ngIf="!loading && tenant" class="detail-body">
+
+    <!-- ── 2-Column Dashboard Grid ── -->
+    <div class="dashboard-grid">
+
+      <!-- LEFT COLUMN -->
+      <div class="dash-col">
+
+        <!-- Admin Owner & Contact Profile Card -->
+        <div class="dash-card">
+          <div class="dash-card__head">
+            <div class="tenant-identity">
+              <div class="info-card__avatar">{{ tenant.tenantName[0]?.toUpperCase() }}</div>
+              <div>
+                <div class="info-card__name">{{ tenant.tenantName }}</div>
+                <div class="info-card__id mono">ID: {{ tenant.tenantId }}</div>
+              </div>
+            </div>
+            <button class="ff-btn outline sm" (click)="editingContact = !editingContact">
+              <mat-icon class="btn-icon">edit</mat-icon>
+              {{ editingContact ? 'Cancel' : 'Edit Contact' }}
+            </button>
+          </div>
+
+          <!-- Inline Edit Form -->
+          <form *ngIf="editingContact" [formGroup]="contactForm" (ngSubmit)="saveContactInfo()" class="inline-edit-form">
+            <div class="form-grid">
+              <div class="form-field">
+                <label class="field-lbl">Tenant Name</label>
+                <input formControlName="tenantName" class="ff-input" />
+              </div>
+              <div class="form-field">
+                <label class="field-lbl">Admin Owner Name</label>
+                <input formControlName="adminName" class="ff-input" />
+              </div>
+              <div class="form-field">
+                <label class="field-lbl">Admin Email</label>
+                <input formControlName="adminEmail" class="ff-input" type="email" />
+              </div>
+              <div class="form-field">
+                <label class="field-lbl">Admin Phone</label>
+                <input formControlName="adminPhone" class="ff-input" />
+              </div>
+            </div>
+            <div class="form-actions">
+              <button type="button" class="ff-btn ghost sm" (click)="editingContact = false">Cancel</button>
+              <button type="submit" class="ff-btn primary sm" [disabled]="contactForm.invalid">Save Changes</button>
+            </div>
+          </form>
+
+          <!-- Contact Info Key-Value Grid -->
+          <div class="info-grid" *ngIf="!editingContact">
+            <div class="info-cell">
+              <span class="info-label">Admin Owner</span>
+              <span class="info-value font-medium">{{ tenant.adminName || tenant.tenantName }}</span>
+            </div>
+            <div class="info-cell">
+              <span class="info-label">Admin Email</span>
+              <span class="info-value">{{ tenant.adminEmail || '—' }}</span>
+            </div>
+            <div class="info-cell">
+              <span class="info-label">Admin Phone</span>
+              <span class="info-value">{{ tenant.adminPhone || '—' }}</span>
+            </div>
+            <div class="info-cell">
+              <span class="info-label">Tenant Status</span>
+              <span class="info-value font-semibold" [style.color]="tenant.tenantActive ? '#16a34a' : '#dc2626'">
+                {{ tenant.tenantActive ? 'Active' : 'Deactivated' }}
+              </span>
+            </div>
+            <div class="info-cell">
+              <span class="info-label">Created Date</span>
+              <span class="info-value">{{ tenant.createdAt | date:'MMM d, y · h:mm a' }}</span>
+            </div>
+            <div class="info-cell" *ngIf="tenant.updatedAt">
+              <span class="info-label">Last Updated</span>
+              <span class="info-value">{{ tenant.updatedAt | date:'MMM d, y · h:mm a' }}</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- RIGHT COLUMN -->
+      <div class="dash-col">
+
+        <!-- Subscription & Resource Quotas Card -->
+        <div class="dash-card">
+          <div class="dash-card__head">
+            <div class="card-title-group">
+              <mat-icon class="title-icon gold-icon">workspace_premium</mat-icon>
+              <span class="card-title">Subscription Quotas</span>
+            </div>
+            <span class="plan-pill">{{ tenant.plan || 'ENTERPRISE' }}</span>
+          </div>
+
+          <div class="info-grid">
+            <div class="info-cell">
+              <span class="info-label">Max Members Allowed</span>
+              <span class="info-value font-semibold">{{ tenant.maxMembers || 50 }} Members</span>
+            </div>
+            <div class="info-cell">
+              <span class="info-label">Allocated DB Storage</span>
+              <span class="info-value font-semibold">{{ (tenant.maxStorageMb || 51200) / 1024 }} GB</span>
+            </div>
+            <div class="info-cell">
+              <span class="info-label">Database Schema</span>
+              <span class="info-value mono">{{ tenant.tenantId }}</span>
+            </div>
+            <div class="info-cell">
+              <span class="info-label">Data Isolation</span>
+              <span class="info-value">Dedicated Schema</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tenant Admin Account Governance -->
+        <div class="dash-card">
+          <div class="dash-card__head">
+            <div class="card-title-group">
+              <mat-icon class="title-icon blue-icon">admin_panel_settings</mat-icon>
+              <span class="card-title">Admin Account Governance</span>
+            </div>
+          </div>
+
+          <div class="governance-box">
+            <div class="gov-meta">
+              <div class="gov-title">Password Reset</div>
+              <div class="gov-desc">
+                Send activation link & 6-digit OTP code to <strong *ngIf="tenant.adminEmail">{{ tenant.adminEmail }}</strong>
+              </div>
+            </div>
+            <button class="ff-btn primary sm" (click)="sendAdminResetEmail()" [disabled]="!tenant.adminEmail || sendingReset">
+              <mat-spinner *ngIf="sendingReset" diameter="13" />
+              <mat-icon *ngIf="!sendingReset" class="btn-icon">mail_outline</mat-icon>
+              <span>{{ sendingReset ? 'Sending…' : 'Send Reset Email' }}</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Danger Zone Card -->
+        <div class="dash-card danger-card">
+          <div class="danger-card__header">
+            <mat-icon class="danger-icon">warning_amber</mat-icon>
+            <span class="danger-card__title">Danger Zone</span>
+          </div>
+          <div class="danger-body">
+            <div class="danger-desc">
+              Permanently delete this tenant and all associated database records.
+            </div>
+            <button class="ff-btn-danger" (click)="deleteTenant()">
+              <mat-icon class="btn-icon">delete_outline</mat-icon>
+              Delete Tenant
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+</div>

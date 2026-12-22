@@ -1,0 +1,66 @@
+<div class="settings-page">
+
+  <!-- ── Topbar — same pattern as space-detail ── -->
+  <div class="settings-topbar">
+    <div class="settings-topbar__left">
+      <button class="back-btn" (click)="goBack()">
+        <mat-icon>arrow_back</mat-icon>
+      </button>
+      <nav class="breadcrumb">
+        <span class="breadcrumb__link" (click)="goBack()">Home</span>
+        <mat-icon class="breadcrumb__sep">chevron_right</mat-icon>
+        <span class="breadcrumb__current">Settings</span>
+      </nav>
+    </div>
+  </div>
+
+  <!-- ── Body ── -->
+  <div class="settings-body">
+
+    <!-- Left settings nav -->
+    <aside
+      class="settings-nav"
+      [class.settings-nav--collapsed]="isCollapsed"
+      [class.settings-nav--resizing]="isResizing"
+      [style.width.px]="isCollapsed ? COLLAPSED_WIDTH : navWidth"
+    >
+      <div class="settings-nav__header">
+        <span class="settings-nav__title" *ngIf="!isCollapsed">SETTINGS</span>
+        <button mat-icon-button class="settings-nav__toggle-btn" (click)="toggleCollapse()" [matTooltip]="isCollapsed ? 'Expand Settings Nav' : 'Collapse Settings Nav'" matTooltipPosition="right">
+          <mat-icon>{{ isCollapsed ? 'chevron_right' : 'chevron_left' }}</mat-icon>
+        </button>
+      </div>
+
+      <ng-container *ngFor="let section of sections">
+        <p class="settings-nav__section-label" *ngIf="!isCollapsed">{{ section.label }}</p>
+        <a
+          *ngFor="let item of section.items"
+          class="settings-nav__item"
+          [routerLink]="item.route"
+          routerLinkActive="settings-nav__item--active"
+          [matTooltip]="item.label"
+          matTooltipPosition="right"
+        >
+          <mat-icon class="settings-nav__icon">{{ item.icon }}</mat-icon>
+          <span *ngIf="!isCollapsed">{{ item.label }}</span>
+        </a>
+      </ng-container>
+
+      <!-- Drag Resizer Handle -->
+      <div
+        *ngIf="!isCollapsed"
+        class="settings-nav__resizer"
+        (mousedown)="onResizeStart($event)"
+        (dblclick)="resetWidth($event)"
+        title="Drag to resize, double-click to reset"
+      ></div>
+    </aside>
+
+    <!-- Page content -->
+    <div class="settings-content">
+      <router-outlet />
+    </div>
+
+  </div>
+</div>
+

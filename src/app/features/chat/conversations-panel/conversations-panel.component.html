@@ -1,0 +1,112 @@
+<div class="chat-page">
+
+  <!-- ── Left: conversations list ── -->
+  <aside class="convo-panel" [class.convo-panel--collapsed]="isCollapsed">
+
+    <!-- Header -->
+    <div class="convo-panel__head">
+      <span class="convo-panel__title" *ngIf="!isCollapsed">Messages</span>
+      <div class="ws-status" [ngClass]="wsStatusClass" [title]="wsStatusLabel">
+        <span class="ws-dot"></span>
+      </div>
+      <button *ngIf="!isCollapsed" class="icon-btn" (click)="openNewConversation()" matTooltip="New message">
+        <mat-icon>edit_square</mat-icon>
+      </button>
+      <button mat-icon-button class="icon-btn" (click)="toggleCollapse()" [matTooltip]="isCollapsed ? 'Expand Messages' : 'Collapse Messages'" matTooltipPosition="right">
+        <mat-icon>{{ isCollapsed ? 'chevron_right' : 'chevron_left' }}</mat-icon>
+      </button>
+    </div>
+
+    <!-- Search -->
+    <div class="convo-search" *ngIf="!isCollapsed">
+      <mat-icon class="convo-search__icon">search</mat-icon>
+      <input
+        class="convo-search__input"
+        placeholder="Search conversations…"
+        [formControl]="searchControl"
+      />
+    </div>
+
+    <!-- Empty state -->
+    <div *ngIf="filteredConversations.length === 0" class="convo-empty">
+      <mat-icon>chat_bubble_outline</mat-icon>
+      <ng-container *ngIf="!isCollapsed">
+        <p *ngIf="conversations.length === 0">No conversations yet</p>
+        <p *ngIf="conversations.length > 0">No results</p>
+        <button
+          *ngIf="conversations.length === 0"
+          class="ff-btn primary sm"
+          (click)="openNewConversation()"
+        >
+          <mat-icon>add</mat-icon>
+          Start a conversation
+        </button>
+      </ng-container>
+    </div>
+
+    <!-- Conversations list -->
+    <div class="convo-list">
+      <div
+        *ngFor="let convo of filteredConversations"
+        class="convo-item"
+        [class.convo-item--active]="selectedPeerEmail === convo.peerEmail"
+        (click)="selectConversation(convo)"
+        [matTooltip]="convo.peerName + (convo.lastMessage ? ' — ' + convo.lastMessage : '')"
+        matTooltipPosition="right"
+      >
+        <div
+          class="convo-item__avatar"
+          [style.background]="convo.peerAvatarColor"
+          [style.color]="'#4338ca'"
+        >
+          {{ convo.peerInitials }}
+          <span *ngIf="isCollapsed && convo.unreadCount > 0" class="convo-item__dot"></span>
+        </div>
+        <div class="convo-item__body" *ngIf="!isCollapsed">
+          <div class="convo-item__name">{{ convo.peerName }}</div>
+          <div class="convo-item__preview">{{ convo.lastMessage || 'No messages yet' }}</div>
+        </div>
+        <div class="convo-item__meta" *ngIf="!isCollapsed">
+          <span class="convo-item__time">{{ formatTime(convo.lastMessageTime) }}</span>
+          <span *ngIf="convo.unreadCount > 0" class="convo-item__badge">
+            {{ convo.unreadCount > 99 ? '99+' : convo.unreadCount }}
+          </span>
+        </div>
+      </div>
+    </div>
+
+  </aside>
+
+
+  <!-- ── Right: thread or empty state ── -->
+  <div class="thread-area">
+
+    <!-- No conversation selected -->
+    <div *ngIf="!selectedPeerEmail" class="thread-empty">
+      <div class="thread-empty__icon">
+        <mat-icon>chat_bubble_outline</mat-icon>
+      </div>
+      <p class="thread-empty__title">Select a conversation</p>
+      <p class="thread-empty__sub">
+        Choose someone from the list or start a new conversation.
+      </p>
+      <button class="ff-btn outline sm" (click)="openNewConversation()">
+        <mat-icon>edit_square</mat-icon>
+        New message
+      </button>
+    </div>
+
+    <!-- Active thread -->
+    <app-chat-thread
+      *ngIf="selectedPeerEmail && selectedConversation"
+      [conversation]="selectedConversation"
+    />
+
+    <!-- Peer selected but no convo object yet (race) -->
+    <div *ngIf="selectedPeerEmail && !selectedConversation" class="thread-empty">
+      <mat-spinner diameter="28" />
+    </div>
+
+  </div>
+
+</div>

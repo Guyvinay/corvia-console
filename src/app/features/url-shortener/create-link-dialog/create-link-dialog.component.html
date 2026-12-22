@@ -1,0 +1,171 @@
+<div class="dialog">
+  <div class="dialog__header">
+    <div>
+      <h2 class="dialog__title">{{ isEdit ? 'Edit link' : 'Create short link' }}</h2>
+      <p class="dialog__sub">{{ isEdit ? 'Update this link\'s details.' : 'Paste a long URL and get a short one.' }}</p>
+    </div>
+    <button mat-icon-button class="dialog__close" (click)="close()">
+      <mat-icon>close</mat-icon>
+    </button>
+  </div>
+
+  <div class="dialog__body" [formGroup]="form">
+
+    <!-- Destination URL -->
+    <div class="form-group">
+      <label class="ff-label">Destination URL <span class="req">*</span></label>
+      <input
+        class="ff-input"
+        formControlName="originalUrl"
+        placeholder="https://example.com/very/long/path"
+        [readonly]="isEdit"
+        [class.ff-input--readonly]="isEdit"
+        autocomplete="off"
+      />
+      <span class="field-error" *ngIf="f['originalUrl'].invalid && f['originalUrl'].touched">
+        <ng-container *ngIf="f['originalUrl'].errors?.['required']">URL is required.</ng-container>
+        <ng-container *ngIf="f['originalUrl'].errors?.['pattern']">Must be a valid URL starting with http:// or https://</ng-container>
+      </span>
+    </div>
+
+    <!-- Title -->
+    <div class="form-group">
+      <label class="ff-label">Title <span class="req">*</span></label>
+      <input class="ff-input" formControlName="title" placeholder="e.g. HR Onboarding Form" autocomplete="off" />
+      <span class="field-error" *ngIf="f['title'].invalid && f['title'].touched">Required.</span>
+    </div>
+
+    <!-- Short code + preview -->
+    <div class="form-group" *ngIf="!isEdit">
+      <label class="ff-label">Custom short code <span class="optional">(optional)</span></label>
+      <div class="slug-wrap">
+        <span class="slug-wrap__prefix">fmx.io/</span>
+        <input
+          class="ff-input slug-wrap__input"
+          formControlName="shortCode"
+          placeholder="my-custom-slug"
+          autocomplete="off"
+        />
+        <mat-spinner *ngIf="f['shortCode'].pending" diameter="14" class="slug-spinner" />
+        <mat-icon *ngIf="f['shortCode'].valid && f['shortCode'].value && !f['shortCode'].pending" class="slug-ok">check_circle</mat-icon>
+      </div>
+      <span class="field-hint">Letters, numbers, hyphens and underscores. Leave blank to auto-generate.</span>
+      <span class="field-error" *ngIf="f['shortCode'].errors?.['taken']">That code is already taken. Try another.</span>
+      <span class="field-error" *ngIf="f['shortCode'].errors?.['pattern'] && f['shortCode'].touched">3–30 characters, letters/numbers/-/_</span>
+    </div>
+
+    <!-- Advanced toggle -->
+    <button class="advanced-toggle" type="button" (click)="showAdvanced = !showAdvanced">
+      <mat-icon>{{ showAdvanced ? 'expand_less' : 'expand_more' }}</mat-icon>
+      {{ showAdvanced ? 'Hide' : 'Show' }} advanced options
+    </button>
+
+    <div *ngIf="showAdvanced" class="advanced-fields">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="ff-label">Tag</label>
+          <input class="ff-input" formControlName="tag" placeholder="e.g. hr, marketing" autocomplete="off" />
+          <span class="field-hint">Single label to group related links.</span>
+        </div>
+        <div class="form-group">
+          <label class="ff-label">Expires on</label>
+          <input class="ff-input" type="date" formControlName="expiresAt" />
+          <span class="field-hint">Leave blank for no expiry.</span>
+        </div>
+      </div>
+      <div class="form-row" style="margin-top: 12px;">
+        <div class="form-group">
+          <label class="ff-label">Max Click Limit</label>
+          <input class="ff-input" type="number" formControlName="maxClicks" placeholder="e.g. 100" min="1" autocomplete="off" />
+          <span class="field-hint">Expires after click limit.</span>
+        </div>
+        <div class="form-group">
+          <label class="ff-label">Passcode Protection</label>
+          <input class="ff-input" type="password" formControlName="password" placeholder="Set secret passcode" autocomplete="off" />
+          <span class="field-hint">Requires key before redirect.</span>
+        </div>
+      </div>
+
+      <!-- Smart Traffic Routing Section -->
+      <div style="margin-top: 16px; padding: 12px; border: 1px solid #e5e7eb; border-radius: 8px; background: #faf5ff;">
+        <div style="font-weight: 600; font-size: 13px; margin-bottom: 8px; color: #6b21a8; display: flex; align-items: center; gap: 4px;">
+          <mat-icon style="font-size: 16px; width: 16px; height: 16px;">alt_route</mat-icon> Smart Traffic Routing
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="ff-label">iOS Redirect URL</label>
+            <input class="ff-input sm" formControlName="iosUrl" placeholder="https://apps.apple.com/..." />
+          </div>
+          <div class="form-group">
+            <label class="ff-label">Android Redirect URL</label>
+            <input class="ff-input sm" formControlName="androidUrl" placeholder="https://play.google.com/..." />
+          </div>
+        </div>
+        <div class="form-group" style="margin-top: 8px;">
+          <label class="ff-label">Geo Rules JSON</label>
+          <input class="ff-input sm" formControlName="geoRulesJson" placeholder='{"US":"https://us.site.com","UK":"https://uk.site.com"}' />
+          <span class="field-hint">Country ISO code mapping e.g. &#123;"US": "https://..."&#125;</span>
+        </div>
+      </div>
+
+      <!-- OpenGraph Social Media Card Section -->
+      <div style="margin-top: 16px; padding: 12px; border: 1px solid #e5e7eb; border-radius: 8px; background: #eff6ff;">
+        <div style="font-weight: 600; font-size: 13px; margin-bottom: 8px; color: #1d4ed8; display: flex; align-items: center; gap: 4px;">
+          <mat-icon style="font-size: 16px; width: 16px; height: 16px;">share</mat-icon> OpenGraph Social Card Preview
+        </div>
+        <div class="form-group">
+          <label class="ff-label">Custom Social Title</label>
+          <input class="ff-input sm" formControlName="ogTitle" placeholder="Headline for Slack / X / LinkedIn" />
+        </div>
+        <div class="form-group" style="margin-top: 8px;">
+          <label class="ff-label">Custom Social Description</label>
+          <input class="ff-input sm" formControlName="ogDescription" placeholder="Short description summary" />
+        </div>
+        <div class="form-group" style="margin-top: 8px;">
+          <label class="ff-label">Custom Social Image URL</label>
+          <input class="ff-input sm" formControlName="ogImage" placeholder="https://example.com/banner.png" />
+        </div>
+
+        <!-- Live Mock Preview Card -->
+        <div style="margin-top: 12px; border: 1px solid #d1d5db; border-radius: 8px; overflow: hidden; background: #ffffff;">
+          <div *ngIf="form.get('ogImage')?.value" style="height: 120px; background-size: cover; background-position: center;" [style.background-image]="'url(' + form.get('ogImage')?.value + ')'"></div>
+          <div style="padding: 10px;">
+            <div style="font-size: 11px; color: #6b7280; text-transform: uppercase;">fmx.io preview</div>
+            <div style="font-weight: 600; font-size: 13px; color: #111827; margin-top: 2px;">{{ form.get('ogTitle')?.value || form.get('title')?.value || 'Title preview' }}</div>
+            <div style="font-size: 12px; color: #4b5563; margin-top: 2px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">{{ form.get('ogDescription')?.value || form.get('originalUrl')?.value || 'Description snippet preview...' }}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- UTM Builder Section -->
+      <div style="margin-top: 16px; padding: 12px; border: 1px solid #e5e7eb; border-radius: 8px; background: #f9fafb;" *ngIf="!isEdit">
+        <div style="font-weight: 600; font-size: 13px; margin-bottom: 8px; color: #374151;">UTM Campaign Builder</div>
+        <div class="form-row">
+          <input class="ff-input sm" formControlName="utmSource" placeholder="utm_source (e.g. twitter)" />
+          <input class="ff-input sm" formControlName="utmMedium" placeholder="utm_medium (e.g. cpc)" />
+        </div>
+        <div class="form-row" style="margin-top: 8px;">
+          <input class="ff-input sm" formControlName="utmCampaign" placeholder="utm_campaign (e.g. summer_sale)" />
+          <button type="button" class="ff-btn outline sm" (click)="applyUtmTags()">
+            <mat-icon>sell</mat-icon> Attach UTM
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="dialog__footer">
+    <button class="ff-btn outline" (click)="close()" type="button">Cancel</button>
+    <button
+      class="ff-btn primary"
+      (click)="save()"
+      [disabled]="form.invalid || form.pending || saving"
+      type="button"
+    >
+      <mat-spinner *ngIf="saving" diameter="13" />
+      <mat-icon *ngIf="!saving">{{ isEdit ? 'save' : 'add_link' }}</mat-icon>
+      {{ saving ? 'Saving…' : isEdit ? 'Save changes' : 'Create link' }}
+    </button>
+  </div>
+</div>

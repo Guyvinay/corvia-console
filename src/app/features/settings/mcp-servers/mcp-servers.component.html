@@ -1,0 +1,272 @@
+<div class="settings-view settings-view--ultra-wide">
+
+  <!-- ═══ Page header ═══ -->
+  <div class="page-header">
+    <div class="page-header__text">
+      <h2 class="page-header__title">MCP Server Registry</h2>
+      <p class="page-header__sub">
+        Manage connected Model Context Protocol microservices and dynamically expose AI tools & resources with zero downtime
+      </p>
+    </div>
+    <div class="page-header__actions">
+      <button class="ff-btn-ghost" (click)="loadServers()" [disabled]="loading" matTooltip="Refresh Status">
+        <mat-icon [class.spin-icon]="loading">refresh</mat-icon>
+        Refresh
+      </button>
+      <button class="ff-btn-primary" (click)="openAddDialog()">
+        <mat-icon>add</mat-icon>
+        Register MCP Server
+      </button>
+    </div>
+  </div>
+
+  <!-- ═══ Quick Metric Cards ═══ -->
+  <div class="stats-cards-grid">
+    <div class="stat-card">
+      <div class="stat-card__icon stat-card__icon--servers">
+        <mat-icon>dns</mat-icon>
+      </div>
+      <div class="stat-card__data">
+        <span class="stat-card__val">{{ connectedCount }} / {{ servers.length }}</span>
+        <span class="stat-card__lbl">Servers Connected</span>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-card__icon stat-card__icon--tools">
+        <mat-icon>construction</mat-icon>
+      </div>
+      <div class="stat-card__data">
+        <span class="stat-card__val">{{ totalToolsCount }}</span>
+        <span class="stat-card__lbl">Discovered Tools</span>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-card__icon stat-card__icon--resources">
+        <mat-icon>inventory_2</mat-icon>
+      </div>
+      <div class="stat-card__data">
+        <span class="stat-card__val">{{ totalResourcesCount }}</span>
+        <span class="stat-card__lbl">Live Resources</span>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-card__icon" [ngClass]="connectedCount > 0 ? 'stat-card__icon--active' : 'stat-card__icon--pending'">
+        <mat-icon>{{ connectedCount > 0 ? 'verified' : 'warning_amber' }}</mat-icon>
+      </div>
+      <div class="stat-card__data">
+        <span class="stat-card__val">{{ connectedCount === servers.length && servers.length > 0 ? 'All Connected' : connectedCount + ' Active' }}</span>
+        <span class="stat-card__lbl">Fleet Status</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ Filter & Search Bar ═══ -->
+  <div class="controls-bar">
+    <div class="search-wrap">
+      <mat-icon class="search-icon">search</mat-icon>
+      <input
+        type="text"
+        class="search-input"
+        placeholder="Search servers by name, key, or URL..."
+        [(ngModel)]="searchQuery"
+      />
+      <button *ngIf="searchQuery" class="clear-btn" (click)="searchQuery = ''">
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+
+    <div class="filter-pills">
+      <button
+        class="filter-pill"
+        [class.filter-pill--active]="statusFilter === 'ALL'"
+        (click)="statusFilter = 'ALL'"
+      >
+        All ({{ servers.length }})
+      </button>
+      <button
+        class="filter-pill"
+        [class.filter-pill--active]="statusFilter === 'CONNECTED'"
+        (click)="statusFilter = 'CONNECTED'"
+      >
+        Connected ({{ connectedCount }})
+      </button>
+      <button
+        class="filter-pill"
+        [class.filter-pill--active]="statusFilter === 'DISABLED'"
+        (click)="statusFilter = 'DISABLED'"
+      >
+        Disabled ({{ servers.length - connectedCount }})
+      </button>
+    </div>
+  </div>
+
+  <!-- ═══ Servers Table ═══ -->
+  <div class="s-card">
+    <div class="table-responsive">
+      <table class="mcp-table">
+        <thead>
+          <tr>
+            <th>Microservice</th>
+            <th>Endpoint & Transport</th>
+            <th>Discovered Tools</th>
+            <th>Security</th>
+            <th>Status</th>
+            <th>Active</th>
+            <th class="th-actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <!-- Loading State -->
+          <tr *ngIf="loading && servers.length === 0">
+            <td colspan="7" class="td-empty">
+              <mat-spinner diameter="32"></mat-spinner>
+              <span>Loading MCP server fleet...</span>
+            </td>
+          </tr>
+
+          <!-- Empty State -->
+          <tr *ngIf="!loading && filteredServers.length === 0">
+            <td colspan="7" class="td-empty">
+              <mat-icon class="empty-icon">hub</mat-icon>
+              <span *ngIf="servers.length > 0">No MCP servers match your search filter.</span>
+              <span *ngIf="servers.length === 0">No MCP servers registered yet. Click "Register MCP Server" to connect your first microservice.</span>
+            </td>
+          </tr>
+
+          <!-- Server Row -->
+          <tr *ngFor="let server of filteredServers">
+            <!-- Server Details -->
+            <td>
+              <div class="server-info">
+                <div class="server-title-row">
+                  <span class="server-name">{{ server.name }}</span>
+                  <span class="server-key-badge">{{ server.serverKey }}</span>
+                </div>
+                <span class="server-desc" *ngIf="server.description">{{ server.description }}</span>
+              </div>
+            </td>
+
+            <!-- Endpoint -->
+            <td>
+              <div class="url-cell" (click)="copyUrl(server.fullUrl, $event)" matTooltip="Click to copy full URL">
+                <code class="url-code">{{ server.fullUrl }}</code>
+                <mat-icon class="copy-icon">content_copy</mat-icon>
+              </div>
+            </td>
+
+            <!-- Discovered Tools -->
+            <td>
+              <button
+                type="button"
+                class="tools-pill-btn"
+                [disabled]="!server.toolCount || server.toolCount === 0"
+                (click)="openToolsDialog(server)"
+                [matTooltip]="server.toolCount ? 'Click to inspect ' + server.toolCount + ' tools' : 'No tools discovered'"
+              >
+                <mat-icon class="tool-icon">construction</mat-icon>
+                <span class="tool-num">{{ server.toolCount || 0 }}</span>
+                <span class="tool-lbl">Tools</span>
+              </button>
+            </td>
+
+            <!-- Security Mode -->
+            <td>
+              <span class="auth-badge" [class.auth-badge--jwt]="server.requiresAuth">
+                <mat-icon>{{ server.requiresAuth ? 'verified_user' : 'lock_open' }}</mat-icon>
+                {{ server.requiresAuth ? 'JWT Bearer' : 'Public' }}
+              </span>
+            </td>
+
+            <!-- Connection Status -->
+            <td>
+              <div class="status-pill-wrap">
+                <span
+                  class="status-pill"
+                  [ngClass]="'status-pill--' + (server.status ? server.status.toLowerCase() : 'not_connected')"
+                  [matTooltip]="server.errorMessage || ''"
+                >
+                  <span class="status-dot"></span>
+                  {{ server.status || 'UNKNOWN' }}
+                </span>
+                <mat-icon
+                  *ngIf="server.status === 'ERROR'"
+                  class="error-info-icon"
+                  [matTooltip]="server.errorMessage || 'Connection failed'"
+                >
+                  info
+                </mat-icon>
+              </div>
+            </td>
+
+            <!-- Active Slide Toggle -->
+            <td>
+              <mat-slide-toggle
+                [checked]="server.enabled"
+                (click)="onToggle(server, $event)"
+                color="primary"
+                [matTooltip]="server.enabled ? 'Click to disable' : 'Click to enable & connect'"
+              ></mat-slide-toggle>
+            </td>
+
+            <!-- Actions Menu -->
+            <td class="td-actions">
+              <button
+                mat-icon-button
+                class="row-action-btn"
+                (click)="testServerConnection(server)"
+                [disabled]="testingServerId === server.id"
+                matTooltip="Test Reachability & Tools"
+              >
+                <mat-spinner *ngIf="testingServerId === server.id" diameter="16"></mat-spinner>
+                <mat-icon *ngIf="testingServerId !== server.id">play_arrow</mat-icon>
+              </button>
+
+              <button
+                mat-icon-button
+                class="row-action-btn"
+                (click)="syncServer(server)"
+                [disabled]="syncingServerId === server.id"
+                matTooltip="Force Re-sync Tools"
+              >
+                <mat-spinner *ngIf="syncingServerId === server.id" diameter="16"></mat-spinner>
+                <mat-icon *ngIf="syncingServerId !== server.id">sync</mat-icon>
+              </button>
+
+              <button
+                mat-icon-button
+                [matMenuTriggerFor]="serverMenu"
+                class="row-action-btn"
+                matTooltip="More Options"
+              >
+                <mat-icon>more_vert</mat-icon>
+              </button>
+
+              <mat-menu #serverMenu="matMenu">
+                <button mat-menu-item (click)="openEditDialog(server)">
+                  <mat-icon>edit</mat-icon>
+                  <span>Edit Configuration</span>
+                </button>
+                <button mat-menu-item (click)="openToolsDialog(server)" [disabled]="!server.toolCount">
+                  <mat-icon>construction</mat-icon>
+                  <span>Inspect Discovered Tools</span>
+                </button>
+                <button mat-menu-item (click)="copyUrl(server.fullUrl, $event)">
+                  <mat-icon>content_copy</mat-icon>
+                  <span>Copy MCP Endpoint URL</span>
+                </button>
+                <button mat-menu-item (click)="deleteServer(server)" class="menu-item--danger">
+                  <mat-icon color="warn">delete</mat-icon>
+                  <span style="color: #ef4444;">Delete MCP Server</span>
+                </button>
+              </mat-menu>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>

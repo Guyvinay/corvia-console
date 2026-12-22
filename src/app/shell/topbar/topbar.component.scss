@@ -1,0 +1,41 @@
+.topbar {
+  height: var(--topbar-height);
+  background: var(--ff-surface);
+  border-bottom: 0.5px solid var(--ff-border);
+  display: flex;
+  align-items: center;
+  padding: 0 24px;
+  gap: 12px;
+  flex-shrink: 0;
+
+  &__breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+
+  &__crumb {
+    font-size: 13px;
+    color: var(--ff-text-secondary);
+    white-space: nowrap;
+
+    &--link {
+      cursor: pointer;
+      &:hover { color: var(--ff-text-primary); }
+    }
+
+    &--current {
+      color: var(--ff-text-primary);
+      font-weight: 500;
+    }
+  }
+
+  &__sep {
+    display: flex;
+    align-items: center;
+    color: var(--ff-text-tertiary);
+    mat-icon { font-size: 15px; width: 15px; height: 15px; }
+  }
+
+  &__spacer { flex: 1; }
+}

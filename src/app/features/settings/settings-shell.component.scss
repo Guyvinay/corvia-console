@@ -1,0 +1,212 @@
+.settings-page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+
+// ── Topbar — exact same structure as space-detail.component.scss ────────────
+.settings-topbar {
+  display: flex;
+  align-items: center;
+  height: var(--topbar-height);
+  padding: 0 24px;
+  background: var(--ff-surface);
+  border-bottom: 0.5px solid var(--ff-border);
+  flex-shrink: 0;
+
+  &__left { display: flex; align-items: center; gap: 8px; }
+}
+
+.back-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--r-md);
+  border: 0.5px solid var(--ff-border);
+  background: none;
+  cursor: pointer;
+  color: var(--ff-text-secondary);
+  transition: background 0.1s, color 0.1s;
+  flex-shrink: 0;
+  &:hover { background: var(--ff-bg); color: var(--ff-text-primary); }
+  mat-icon { font-size: 17px; width: 17px; height: 17px; }
+}
+
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 13px;
+
+  &__link {
+    color: var(--ff-text-secondary);
+    cursor: pointer;
+    &:hover { color: var(--ff-text-primary); }
+  }
+
+  &__sep {
+    font-size: 15px;
+    width: 15px;
+    height: 15px;
+    color: var(--ff-text-tertiary);
+  }
+
+  &__current {
+    color: var(--ff-text-primary);
+    font-weight: 500;
+  }
+}
+
+// ── Body split ──────────────────────────────────────────────────────────────
+.settings-body {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+// ── Left nav ────────────────────────────────────────────────────────────────
+.settings-nav {
+  position: relative;
+  flex-shrink: 0;
+  background: var(--ff-surface);
+  border-right: 0.5px solid var(--ff-border);
+  padding: 12px 10px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+
+  &--resizing {
+    transition: none !important;
+    user-select: none;
+  }
+
+  &__resizer {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 5px;
+    height: 100%;
+    cursor: col-resize;
+    z-index: 10;
+    transition: background 0.15s ease;
+
+    &:hover,
+    &:active {
+      background: var(--ff-accent);
+    }
+  }
+
+  &__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 4px 8px;
+    margin-bottom: 4px;
+    border-bottom: 0.5px solid var(--ff-border);
+  }
+
+  &__title {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ff-text-tertiary);
+    letter-spacing: 0.6px;
+  }
+
+  &__toggle-btn {
+    width: 24px !important;
+    height: 24px !important;
+    line-height: 24px !important;
+    padding: 0 !important;
+    margin-left: auto;
+    color: var(--ff-text-tertiary);
+
+    mat-icon {
+      font-size: 18px;
+      width: 18px;
+      height: 18px;
+      line-height: 18px;
+    }
+  }
+
+  &__section-label {
+    font-size: 10.5px;
+    font-weight: 500;
+    color: var(--ff-text-tertiary);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    padding: 8px 8px 6px;
+    margin: 4px 0 0;
+
+    &:first-of-type { margin-top: 0; }
+  }
+
+  &__item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 8px;
+    border-radius: var(--r-md);
+    font-size: 13.5px;
+    color: var(--ff-text-secondary);
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 0.1s, color 0.1s;
+    margin-bottom: 2px;
+
+    &:hover {
+      background: var(--ff-bg);
+      color: var(--ff-text-primary);
+      .settings-nav__icon { opacity: 1; }
+    }
+
+    &--active {
+      background: var(--ff-accent-light);
+      color: var(--ff-accent);
+      font-weight: 500;
+      .settings-nav__icon { opacity: 1; }
+    }
+  }
+
+  &__icon {
+    font-size: 17px;
+    width: 17px;
+    height: 17px;
+    opacity: 0.65;
+    flex-shrink: 0;
+  }
+
+  &--collapsed {
+    width: 56px;
+    padding: 12px 6px;
+    align-items: center;
+
+    .settings-nav__header {
+      width: 100%;
+      justify-content: center;
+      padding: 0 0 8px;
+    }
+
+    .settings-nav__toggle-btn {
+      margin: 0 auto;
+    }
+
+    .settings-nav__item {
+      justify-content: center;
+      padding: 8px;
+      width: 40px;
+      height: 40px;
+    }
+  }
+}
+
+// ── Content area ────────────────────────────────────────────────────────────
+.settings-content {
+  flex: 1;
+  overflow-y: auto;
+  background: var(--ff-bg);
+}
+

@@ -1,0 +1,214 @@
+<div class="setup-dialog">
+
+  <!-- Header -->
+  <div class="setup-dialog__header">
+    <div class="setup-dialog__icon">
+      <mat-icon>{{ typeInfo.icon }}</mat-icon>
+    </div>
+    <div>
+      <h2 class="setup-dialog__title">Set up {{ typeInfo.label }}</h2>
+      <p class="setup-dialog__sub">{{ typeInfo.desc }}</p>
+    </div>
+    <button mat-icon-button class="close-btn" (click)="close()"><mat-icon>close</mat-icon></button>
+  </div>
+
+  <!-- ════════════════ DONE ════════════════ -->
+  <div *ngIf="step === 'done'" class="setup-done">
+    <div class="done-icon"><mat-icon>check_circle</mat-icon></div>
+    <h3>{{ typeInfo.label }} enrolled!</h3>
+    <p>This authentication method is now active on your account.</p>
+    <button class="ff-btn primary" (click)="close(enrolledMethod!)">Done</button>
+  </div>
+
+  <!-- ════════════════ TOTP ════════════════ -->
+  <ng-container *ngIf="type === 'TOTP' && step !== 'done'">
+    <div class="setup-body">
+      <div *ngIf="loading" class="setup-loading"><mat-spinner diameter="28" /></div>
+
+      <ng-container *ngIf="!loading && totpSetup">
+
+        <div class="setup-steps">
+          <div class="setup-step"><div class="setup-step__num">1</div><span>Install an authenticator app (Google Authenticator, Authy, 1Password)</span></div>
+          <div class="setup-step"><div class="setup-step__num">2</div><span>Scan the QR code below with your app</span></div>
+          <div class="setup-step"><div class="setup-step__num">3</div><span>Enter the 6-digit code from the app</span></div>
+        </div>
+
+        <!-- QR code -->
+        <div class="qr-section">
+          <div *ngIf="totpSetup.qrCodeImageBase64" class="qr-image">
+            <img [src]="'data:image/png;base64,' + totpSetup.qrCodeImageBase64" alt="QR Code" />
+          </div>
+          <div *ngIf="!totpSetup.qrCodeImageBase64" class="qr-uri-fallback">
+            <mat-icon>qr_code</mat-icon>
+            <p>Can't scan? Use this setup key:</p>
+            <code class="secret-key">{{ totpSetup.secret }}</code>
+          </div>
+          <p class="qr-hint">
+            Or manually enter setup key:
+            <code class="secret-key-inline">{{ totpSetup.secret }}</code>
+          </p>
+        </div>
+
+        <!-- Verify form -->
+        <div class="verify-form" [formGroup]="totpForm">
+          <div class="form-group">
+            <label class="ff-label">Device name</label>
+            <input class="ff-input" formControlName="deviceName" placeholder="e.g. Work iPhone" autocomplete="off" />
+          </div>
+          <div class="form-group">
+            <label class="ff-label">6-digit code from your app <span class="req">*</span></label>
+            <input
+              class="ff-input otp-input"
+              formControlName="code"
+              type="text"
+              inputmode="numeric"
+              maxlength="6"
+              placeholder="000000"
+              autocomplete="one-time-code"
+            />
+            <span class="field-error" *ngIf="totpForm.get('code')?.invalid && totpForm.get('code')?.touched">
+              Enter the 6-digit code from your app.
+            </span>
+          </div>
+        </div>
+
+      </ng-container>
+    </div>
+    <div class="setup-dialog__footer" *ngIf="!loading">
+      <button class="ff-btn ghost sm" (click)="close()">Cancel</button>
+      <button class="ff-btn primary" (click)="verifyTotp()" [disabled]="totpForm.invalid || verifying">
+        <mat-spinner *ngIf="verifying" diameter="14" />
+        {{ verifying ? 'Verifying…' : 'Verify & activate' }}
+      </button>
+    </div>
+  </ng-container>
+
+  <!-- ════════════════ EMAIL OTP ════════════════ -->
+  <ng-container *ngIf="type === 'EMAIL_OTP' && step !== 'done'">
+    <div class="setup-body">
+
+      <!-- Step: configure -->
+      <ng-container *ngIf="step === 'configure'">
+        <div class="setup-steps">
+          <div class="setup-step"><div class="setup-step__num">1</div><span>Enter the email address where you want to receive OTP codes</span></div>
+          <div class="setup-step"><div class="setup-step__num">2</div><span>We'll send a 6-digit code to verify ownership</span></div>
+        </div>
+        <div class="form-group" [formGroup]="emailForm">
+          <label class="ff-label">Email address <span class="req">*</span></label>
+          <input class="ff-input" type="email" formControlName="email" placeholder="you@example.com" autocomplete="email" />
+          <span class="field-error" *ngIf="emailForm.get('email')?.invalid && emailForm.get('email')?.touched">Enter a valid email.</span>
+        </div>
+      </ng-container>
+
+      <!-- Step: verify -->
+      <ng-container *ngIf="step === 'verify'">
+        <div class="verify-sent-notice">
+          <mat-icon>mark_email_read</mat-icon>
+          <p>A 6-digit code was sent to <strong>{{ emailForm.value.email }}</strong>. Enter it below.</p>
+        </div>
+        <div class="form-group" [formGroup]="emailOtpForm">
+          <label class="ff-label">Verification code <span class="req">*</span></label>
+          <input class="ff-input otp-input" formControlName="code" type="text" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code" />
+        </div>
+        <button class="resend-link" type="button" (click)="step = 'configure'">
+          <mat-icon>arrow_back</mat-icon> Use a different email
+        </button>
+      </ng-container>
+
+    </div>
+    <div class="setup-dialog__footer">
+      <button class="ff-btn ghost sm" (click)="close()">Cancel</button>
+      <button *ngIf="step === 'configure'" class="ff-btn primary" (click)="sendEmailOtp()" [disabled]="emailForm.invalid || loading">
+        <mat-spinner *ngIf="loading" diameter="14" />
+        {{ loading ? 'Sending…' : 'Send code' }}
+      </button>
+      <button *ngIf="step === 'verify'" class="ff-btn primary" (click)="verifyEmailOtp()" [disabled]="emailOtpForm.invalid || verifying">
+        <mat-spinner *ngIf="verifying" diameter="14" />
+        {{ verifying ? 'Verifying…' : 'Verify & activate' }}
+      </button>
+    </div>
+  </ng-container>
+
+  <!-- ════════════════ SMS OTP ════════════════ -->
+  <ng-container *ngIf="type === 'SMS_OTP' && step !== 'done'">
+    <div class="setup-body">
+
+      <ng-container *ngIf="step === 'configure'">
+        <div class="setup-steps">
+          <div class="setup-step"><div class="setup-step__num">1</div><span>Enter your phone number to receive OTP codes via SMS</span></div>
+        </div>
+        <div class="phone-row" [formGroup]="smsForm">
+          <div class="form-group" style="width:110px;flex-shrink:0;">
+            <label class="ff-label">Code</label>
+            <input class="ff-input" formControlName="countryCode" placeholder="+91" />
+          </div>
+          <div class="form-group" style="flex:1;">
+            <label class="ff-label">Phone number <span class="req">*</span></label>
+            <input class="ff-input" formControlName="phoneNumber" type="tel" placeholder="9876543210" inputmode="tel" />
+            <span class="field-error" *ngIf="smsForm.get('phoneNumber')?.invalid && smsForm.get('phoneNumber')?.touched">Enter a valid phone number.</span>
+          </div>
+        </div>
+      </ng-container>
+
+      <ng-container *ngIf="step === 'verify'">
+        <div class="verify-sent-notice">
+          <mat-icon>sms</mat-icon>
+          <p>A 6-digit code was sent to <strong>{{ smsForm.value.countryCode }} {{ smsForm.value.phoneNumber }}</strong>.</p>
+        </div>
+        <div class="form-group" [formGroup]="smsOtpForm">
+          <label class="ff-label">Verification code <span class="req">*</span></label>
+          <input class="ff-input otp-input" formControlName="code" type="text" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code" />
+        </div>
+      </ng-container>
+
+    </div>
+    <div class="setup-dialog__footer">
+      <button class="ff-btn ghost sm" (click)="close()">Cancel</button>
+      <button *ngIf="step === 'configure'" class="ff-btn primary" (click)="sendSmsOtp()" [disabled]="smsForm.invalid || loading">
+        <mat-spinner *ngIf="loading" diameter="14" />
+        {{ loading ? 'Sending…' : 'Send SMS' }}
+      </button>
+      <button *ngIf="step === 'verify'" class="ff-btn primary" (click)="verifySmsOtp()" [disabled]="smsOtpForm.invalid || verifying">
+        <mat-spinner *ngIf="verifying" diameter="14" />
+        {{ verifying ? 'Verifying…' : 'Verify & activate' }}
+      </button>
+    </div>
+  </ng-container>
+
+  <!-- ════════════════ SECURITY QUESTIONS ════════════════ -->
+  <ng-container *ngIf="type === 'SECURITY_QUESTIONS' && step !== 'done'">
+    <div class="setup-body">
+      <div *ngIf="loading" class="setup-loading"><mat-spinner diameter="28" /></div>
+
+      <ng-container *ngIf="!loading">
+        <p class="setup-hint">Choose {{ QUESTION_COUNT }} security questions and provide memorable answers. These will be used to verify your identity.</p>
+        <div [formGroup]="questionsForm">
+          <div formArrayName="answers">
+            <div *ngFor="let grp of answerGroups; let i = index" [formGroupName]="i" class="question-group">
+              <div class="form-group">
+                <label class="ff-label">Question {{ i + 1 }}</label>
+                <select class="ff-input ff-select" formControlName="questionId">
+                  <option value="">— Select a question —</option>
+                  <option *ngFor="let q of availableQuestionsFor(i)" [value]="q.id">{{ q.question }}</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="ff-label">Your answer</label>
+                <input class="ff-input" formControlName="answer" type="password" placeholder="Answer (case-insensitive)" autocomplete="new-password" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </ng-container>
+
+    </div>
+    <div class="setup-dialog__footer" *ngIf="!loading">
+      <button class="ff-btn ghost sm" (click)="close()">Cancel</button>
+      <button class="ff-btn primary" (click)="saveSecurityQuestions()" [disabled]="questionsForm.invalid || verifying">
+        <mat-spinner *ngIf="verifying" diameter="14" />
+        {{ verifying ? 'Saving…' : 'Save security questions' }}
+      </button>
+    </div>
+  </ng-container>
+
+</div>

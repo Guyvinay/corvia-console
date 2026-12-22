@@ -1,0 +1,270 @@
+@use '../shared' as *;
+
+.detail-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.detail-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 52px;
+  padding: 0 20px;
+  background: var(--ff-surface, #ffffff);
+  border-bottom: 1px solid var(--ff-border, #e2e8f0);
+  flex-shrink: 0;
+  gap: 12px;
+
+  &__left  { display: flex; align-items: center; gap: 8px; }
+  &__right { display: flex; align-items: center; gap: 8px; }
+}
+
+.back-btn {
+  display: flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px; border-radius: var(--r-md);
+  border: 1px solid var(--ff-border, #e2e8f0); background: none; cursor: pointer;
+  color: var(--ff-text-secondary); transition: background 0.1s;
+  &:hover { background: var(--ff-bg); }
+  mat-icon { font-size: 16px; width: 16px; height: 16px; }
+}
+
+.breadcrumb {
+  display: flex; align-items: center; gap: 4px; font-size: 13px;
+  &__link    { color: var(--ff-text-secondary); cursor: pointer; &:hover { color: var(--ff-text-primary); } }
+  &__sep     { font-size: 14px; width: 14px; height: 14px; color: var(--ff-text-tertiary); }
+  &__current { color: var(--ff-text-primary); font-weight: 600; }
+}
+
+.btn-icon { font-size: 15px; width: 15px; height: 15px; margin-right: 4px; }
+.btn-icon-right { font-size: 15px; width: 15px; height: 15px; margin-left: 4px; }
+
+.state-center { display: flex; align-items: center; justify-content: center; padding: 48px; }
+
+.detail-body {
+  padding: 16px 20px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+// ── 2-Column Dashboard Grid ──────────────────────────────────────────────────
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  align-items: start;
+
+  @media (max-width: 1024px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.dash-col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+// ── Card Style ───────────────────────────────────────────────────────────────
+.dash-card {
+  background: var(--ff-surface, #ffffff);
+  border: 1px solid var(--ff-border, #e2e8f0);
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+
+  &__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--ff-border, #e2e8f0);
+    background: #fafafa;
+  }
+}
+
+.tenant-identity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.info-card__avatar {
+  width: 34px; height: 34px; border-radius: 8px;
+  background: #e0e7ff; color: #4338ca;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; font-weight: 700; flex-shrink: 0;
+}
+
+.info-card__name { font-size: 14px; font-weight: 600; color: #0f172a; line-height: 1.2; }
+.info-card__id   { font-size: 11px; color: #64748b; margin-top: 2px; }
+
+.card-title-group {
+  display: flex; align-items: center; gap: 8px;
+}
+
+.card-title {
+  font-size: 13.5px; font-weight: 600; color: #0f172a;
+}
+
+.title-icon {
+  font-size: 18px; width: 18px; height: 18px;
+}
+.accent-icon { color: #4f46e5; }
+.gold-icon   { color: #d97706; }
+.blue-icon   { color: #0284c7; }
+
+.plan-pill {
+  font-size: 11px; font-weight: 700;
+  padding: 2px 8px; border-radius: 12px;
+  background: #e0e7ff; color: #3730a3;
+  letter-spacing: 0.4px;
+}
+
+// ── Key-Value Info Grid ──────────────────────────────────────────────────────
+.info-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.info-cell {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--ff-border, #e2e8f0);
+  border-right: 1px solid var(--ff-border, #e2e8f0);
+  &:nth-child(even) { border-right: none; }
+  &:nth-last-child(-n+2) { border-bottom: none; }
+}
+
+.info-label {
+  font-size: 10.5px; font-weight: 600; color: #64748b;
+  text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 2px; display: block;
+}
+
+.info-value {
+  font-size: 13px; color: #0f172a; display: block;
+}
+
+.font-medium { font-weight: 500; }
+.font-semibold { font-weight: 600; }
+.mono { font-family: 'DM Mono', monospace; font-size: 12px !important; }
+
+// ── Inline Edit Form ─────────────────────────────────────────────────────────
+.inline-edit-form {
+  padding: 14px 16px;
+  background: #f8fafc;
+  border-bottom: 1px solid var(--ff-border, #e2e8f0);
+}
+
+.form-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+}
+
+.form-field {
+  display: flex; flex-direction: column; gap: 4px;
+}
+
+.field-lbl {
+  font-size: 11.5px; font-weight: 500; color: #475569;
+}
+
+.form-actions {
+  margin-top: 12px; display: flex; justify-content: flex-end; gap: 8px;
+}
+
+// ── Feature Toggles ──────────────────────────────────────────────────────────
+.feature-toggles-list {
+  display: flex; flex-direction: column;
+}
+
+.toggle-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 11px 16px;
+  border-bottom: 1px solid var(--ff-border, #e2e8f0);
+  &:last-child { border-bottom: none; }
+}
+
+.toggle-meta {
+  display: flex; flex-direction: column;
+}
+
+.toggle-name {
+  font-size: 13px; font-weight: 600; color: #1e293b;
+}
+
+.toggle-sub {
+  font-size: 11.5px; color: #64748b; margin-top: 1px;
+}
+
+// ── Admin Account Governance ─────────────────────────────────────────────────
+.governance-box {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 16px; background: #f0f9ff; gap: 12px;
+}
+
+.gov-meta {
+  display: flex; flex-direction: column;
+}
+
+.gov-title {
+  font-size: 13px; font-weight: 600; color: #0369a1;
+}
+
+.gov-desc {
+  font-size: 11.5px; color: #0284c7; margin-top: 2px;
+}
+
+// ── Danger Zone ──────────────────────────────────────────────────────────────
+.danger-card {
+  border-color: #fca5a5 !important;
+  background: #fef2f2 !important;
+
+  .danger-card__header {
+    display: flex; align-items: center; gap: 6px;
+    padding: 10px 16px; background: #fee2e2;
+    border-bottom: 1px solid #fca5a5;
+  }
+
+  .danger-icon { font-size: 17px; width: 17px; height: 17px; color: #dc2626; }
+  .danger-card__title { font-size: 12.5px; font-weight: 700; color: #991b1b; text-transform: uppercase; letter-spacing: 0.4px; }
+}
+
+.danger-body {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 16px; gap: 12px;
+}
+
+.danger-desc {
+  font-size: 12px; color: #7f1d1d;
+}
+
+.ff-btn-danger {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600;
+  cursor: pointer; border: none; background: #dc2626; color: #ffffff;
+  transition: opacity 0.1s; white-space: nowrap;
+  &:hover { opacity: 0.9; }
+}
+
+// ── Badges & Buttons ─────────────────────────────────────────────────────────
+.status-badge {
+  display: inline-flex; align-items: center; font-size: 11.5px; font-weight: 600;
+  padding: 2px 8px; border-radius: 12px; white-space: nowrap;
+  &--active   { background: #dcfce7; color: #15803d; }
+  &--inactive { background: #f1f5f9; color: #64748b; }
+}
+
+.ff-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600;
+  font-family: inherit; cursor: pointer; transition: background 0.12s, opacity 0.12s;
+  white-space: nowrap; border: 1px solid transparent;
+
+  &.sm { padding: 4px 10px; font-size: 11.5px; }
+
+  &.primary { background: #4f46e5; color: #ffffff; &:hover { background: #4338ca; } }
+  &.outline { background: #ffffff; color: #334155; border-color: #cbd5e1; &:hover { background: #f8fafc; } }
+  &.ghost   { background: transparent; color: #64748b; &:hover { background: #f1f5f9; } }
+  &:disabled { opacity: 0.55; cursor: not-allowed; }
+}

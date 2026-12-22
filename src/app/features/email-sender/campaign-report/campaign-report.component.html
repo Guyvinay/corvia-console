@@ -1,0 +1,214 @@
+<div class="report-page">
+
+  <div class="detail-topbar">
+    <div class="detail-topbar__left">
+      <button class="back-btn" (click)="goBack()"><mat-icon>arrow_back</mat-icon></button>
+      <nav class="breadcrumb">
+        <span class="breadcrumb__link" (click)="goBack()">Email Sender</span>
+        <mat-icon class="breadcrumb__sep">chevron_right</mat-icon>
+        <span class="breadcrumb__current">{{ campaign?.name ?? 'Campaign' }}</span>
+      </nav>
+    </div>
+    <div class="detail-topbar__right" *ngIf="campaign" style="display:flex; align-items:center; gap:8px;">
+      <span class="status-badge" [ngClass]="statusClass(campaign.status)">{{ campaign.status | titlecase }}</span>
+      <button class="ff-btn secondary sm" (click)="addEmails()">
+        <mat-icon>add</mat-icon> Add emails
+      </button>
+      <button class="ff-btn danger sm" (click)="deleteCurrentCampaign()">
+        <mat-icon>delete</mat-icon> Delete campaign
+      </button>
+
+      <button
+        *ngIf="campaign.failedEmails > 0"
+        class="ff-btn primary sm"
+        style="background: #dc2626; border-color: #dc2626; color: #ffffff;"
+        (click)="resendFailedEmails()"
+        [disabled]="sending || campaign.status === 'SENDING'"
+        title="Reset status of failed emails and resend them"
+      >
+        <mat-spinner *ngIf="sending" diameter="13" />
+        <mat-icon *ngIf="!sending">replay</mat-icon>
+        Resend Failed ({{ campaign.failedEmails }})
+      </button>
+
+      <button
+        *ngIf="campaign.status !== 'COMPLETED' && campaign.totalEmails > eligibleCount"
+        class="ff-btn outline sm"
+        style="border-color:#f59e0b; color:#d97706;"
+        (click)="overrideAndSendAll()"
+        [disabled]="sending || campaign.status === 'SENDING'"
+        title="Bypass cooldown restriction and force-send to all campaign contacts"
+      >
+        <mat-icon style="color:#d97706;">flash_on</mat-icon>
+        Override & Send All ({{ campaign.totalEmails }})
+      </button>
+
+      <button
+        *ngIf="eligibleCount > 0 || hasReadyContacts || campaign.status !== 'COMPLETED'"
+        class="ff-btn primary sm"
+        (click)="sendReadyEmails()"
+        [disabled]="sending || campaign.status === 'SENDING'"
+        title="Send all ready emails in this campaign"
+      >
+        <mat-spinner *ngIf="campaign.status === 'SENDING' || sending" diameter="13" />
+        <mat-icon *ngIf="!sending">send</mat-icon>
+        {{ sending || campaign.status === 'SENDING' ? 'Sending…' : 'Send Ready Emails' }}
+      </button>
+    </div>
+  </div>
+
+  <div *ngIf="loading" class="state-center"><mat-spinner diameter="28" /></div>
+
+  <div *ngIf="!loading && campaign" class="report-body">
+
+    <!-- ── Stats ── -->
+    <div class="report-stats">
+      <div class="stat-card">
+        <span class="stat-card__label">Total emails</span>
+        <span class="stat-card__value">{{ campaign.totalEmails | number }}</span>
+      </div>
+      <div class="stat-card stat-card--fresh">
+        <span class="stat-card__label">Fresh (new)</span>
+        <span class="stat-card__value">{{ campaign.freshEmails | number }}</span>
+      </div>
+      <div class="stat-card stat-card--existing">
+        <span class="stat-card__label">Existing</span>
+        <span class="stat-card__value">{{ campaign.existingEmails | number }}</span>
+      </div>
+      <div class="stat-card stat-card--sent">
+        <span class="stat-card__label">Sent</span>
+        <span class="stat-card__value">{{ campaign.sentEmails | number }}</span>
+      </div>
+      <div class="stat-card stat-card--failed" *ngIf="campaign.failedEmails > 0">
+        <span class="stat-card__label">Failed</span>
+        <span class="stat-card__value">{{ campaign.failedEmails | number }}</span>
+      </div>
+    </div>
+
+    <!-- ── Progress bar ── -->
+    <div class="progress-card">
+      <div class="progress-card__head">
+        <span class="progress-card__title">Send progress</span>
+        <span class="progress-card__pct">{{ sentPercent }}%</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-bar__fill" [style.width.%]="sentPercent"></div>
+      </div>
+      <div class="progress-card__labels">
+        <span>{{ campaign.sentEmails | number }} sent</span>
+        <span *ngIf="campaign.status === 'SENDING'" class="pulse-dot">Sending…</span>
+        <span>{{ campaign.totalEmails | number }} total</span>
+      </div>
+    </div>
+
+    <!-- ── Meta info ── -->
+    <div class="meta-card">
+      <div class="meta-card__head"><span class="meta-card__title">Campaign details</span></div>
+      <div class="meta-grid">
+        <div class="meta-item"><span class="meta-label">Campaign name</span><span class="meta-value">{{ campaign.name }}</span></div>
+        <div class="meta-item"><span class="meta-label">Template</span><span class="meta-value">{{ campaign.templateName }}</span></div>
+        <div class="meta-item"><span class="meta-label">Created</span><span class="meta-value">{{ campaign.createdAt | date:'medium' }}</span></div>
+        <div class="meta-item"><span class="meta-label">Last updated</span><span class="meta-value">{{ campaign.updatedAt | date:'medium' }}</span></div>
+      </div>
+    </div>
+
+    <!-- ── Contacts Table ── -->
+    <div class="meta-card contacts-table-wrap">
+
+      <div class="meta-card__head" style="display:flex; justify-content:space-between; align-items:center; padding:12px 16px; border-bottom:1px solid #f3f4f6;">
+        <span class="meta-card__title" style="font-size:14px; font-weight:600;">Contacts ({{ contacts.length }})</span>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <button
+            *ngIf="hasReadyContacts && selectedContactEmails.size === 0"
+            class="ff-btn primary sm"
+            (click)="sendReadyEmails()"
+            [disabled]="sending || campaign.status === 'SENDING'"
+          >
+            <mat-icon>send</mat-icon> Send Ready Emails
+          </button>
+          <button *ngIf="selectedContactEmails.size > 0" class="ff-btn primary sm" (click)="resendSelectedContacts()" [disabled]="sending">
+            <mat-icon>send</mat-icon> Resend selected ({{ selectedContactEmails.size }})
+          </button>
+          <button *ngIf="selectedContactEmails.size > 0" class="ff-btn danger sm" (click)="deleteSelectedContacts()" [disabled]="sending">
+            <mat-icon>delete</mat-icon> Delete selected ({{ selectedContactEmails.size }})
+          </button>
+        </div>
+      </div>
+
+      <!-- Loading -->
+      <div *ngIf="loadingContacts" class="state-center">
+        <mat-spinner diameter="24"></mat-spinner>
+      </div>
+
+      <!-- Table -->
+      <table *ngIf="!loadingContacts && contacts.length"
+            class="contacts-table">
+
+        <thead>
+          <tr>
+            <th style="width:36px; text-align:center;">
+              <input type="checkbox" [checked]="isAllContactsSelected" (change)="toggleSelectAllContacts()" />
+            </th>
+            <th>Status</th>
+            <th>Type</th>
+            <th>Email</th>
+            <th>Name</th>
+            <th>Company</th>
+            <th style="width:48px;"></th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <tr *ngFor="let c of contacts"
+              [class.row--existing]="!c.isNew">
+
+            <td style="text-align:center;">
+              <input type="checkbox" [checked]="selectedContactEmails.has(c.email)" (change)="toggleSelectContact(c.email)" />
+            </td>
+
+            <td>
+              <span class="contact-badge"
+                    [class.contact-badge--fresh]="c.isNew"
+                    [class.contact-badge--existing]="!c.isNew">
+                {{ c.status }}
+              </span>
+            </td>
+
+            <td>
+              <span class="contact-badge"
+                    [class.contact-badge--fresh]="c.isNew"
+                    [class.contact-badge--existing]="!c.isNew">
+                {{ c.isNew ? 'Fresh' : 'Existing' }}
+              </span>
+            </td>
+
+            <td class="email-cell">{{ c.email }}</td>
+            <td>{{ c.name || '—' }}</td>
+            <td class="text-secondary">{{ c.company || '—' }}</td>
+            <td>
+              <button class="icon-btn danger" title="Delete contact" (click)="deleteContact(c.email)" style="border:none; background:none; cursor:pointer; color:#ef4444;">
+                <mat-icon style="font-size:18px; width:18px; height:18px;">delete_outline</mat-icon>
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- Empty State -->
+      <div *ngIf="!loadingContacts && !contacts.length" class="state-center">
+        No contacts found
+      </div>
+
+      <!-- Pagination -->
+      <mat-paginator
+        [length]="totalContacts"
+        [pageSize]="contactsSize"
+        [pageIndex]="contactsPage"
+        [pageSizeOptions]="[10, 25, 50, 100]"
+        (page)="onContactsPageChange($event)"
+        showFirstLastButtons>
+      </mat-paginator>
+
+    </div>
+  </div>
+</div>

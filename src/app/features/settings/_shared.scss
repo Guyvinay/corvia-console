@@ -1,0 +1,320 @@
+// ─── Shared settings page styles ─────────────────────────────────────────────
+// Each settings sub-page SCSS does: @use '../shared' as *;
+
+// ── Page wrapper ─────────────────────────────────────────────────────────────
+.settings-view {
+  max-width: 660px;
+  padding: 28px 28px 60px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+// Wide pages (members, roles) override with .settings-view--wide
+.settings-view--wide {
+  max-width: 900px;
+}
+
+.settings-view--ultra-wide {
+  max-width: 1600px;
+}
+
+// ── Page header ───────────────────────────────────────────────────────────────
+.page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+
+  &__text { display: flex; flex-direction: column; gap: 3px; }
+
+  &__title {
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--ff-text-primary);
+    margin: 0;
+  }
+
+  &__sub {
+    font-size: 13px;
+    color: var(--ff-text-secondary);
+    margin: 0;
+  }
+}
+
+// ── Card ──────────────────────────────────────────────────────────────────────
+.s-card {
+  background: var(--ff-surface);
+  border: 0.5px solid var(--ff-border);
+  border-radius: var(--r-xl);
+  overflow: hidden;
+
+  &__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 20px;
+    border-bottom: 0.5px solid var(--ff-border);
+    gap: 12px;
+  }
+
+  &__title {
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--ff-text-primary);
+  }
+
+  &__desc {
+    font-size: 12px;
+    color: var(--ff-text-secondary);
+    margin-top: 2px;
+  }
+
+  &__body {
+    padding: 20px;
+  }
+
+  &__footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 12px 20px;
+    border-top: 0.5px solid var(--ff-border);
+    background: var(--ff-bg);
+  }
+}
+
+// ── Form grid ─────────────────────────────────────────────────────────────────
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  padding: 20px;
+
+  &--single { grid-template-columns: 1fr; }
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+
+  &--span { grid-column: 1 / -1; }
+}
+
+.field-error { font-size: 11.5px; color: #dc2626; margin-top: 2px; }
+.field-hint  { font-size: 11.5px; color: var(--ff-text-tertiary); margin-top: 2px; }
+
+// Password input with eye-toggle
+.input-eye-wrap {
+  position: relative;
+  .ff-input { padding-right: 40px; }
+}
+
+.eye-btn {
+  position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+  border: none; background: none; cursor: pointer;
+  color: var(--ff-text-tertiary); display: flex; align-items: center; padding: 0;
+  &:hover { color: var(--ff-text-primary); }
+  mat-icon { font-size: 17px; width: 17px; height: 17px; }
+}
+
+// ── Danger card ───────────────────────────────────────────────────────────────
+.danger-card {
+  background: var(--ff-surface);
+  border: 0.5px solid #fca5a5;
+  border-radius: var(--r-xl);
+  overflow: hidden;
+
+  &__header {
+    padding: 14px 20px;
+    border-bottom: 0.5px solid #fca5a5;
+    background: #fff5f5;
+  }
+
+  &__title {
+    font-size: 13.5px;
+    font-weight: 500;
+    color: #dc2626;
+  }
+
+  &__body { padding: 0; }
+}
+
+.danger-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 16px 20px;
+  border-bottom: 0.5px solid var(--ff-border);
+
+  &:last-child { border-bottom: none; }
+
+  &__text { display: flex; flex-direction: column; gap: 3px; }
+  &__label { font-size: 13.5px; font-weight: 500; color: var(--ff-text-primary); }
+  &__desc  { font-size: 12px; color: var(--ff-text-secondary); }
+}
+
+.ff-btn-danger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--r-md);
+  font-size: 12.5px;
+  font-weight: 500;
+  font-family: 'DM Sans', sans-serif;
+  cursor: pointer;
+  background: none;
+  border: 0.5px solid #fca5a5;
+  color: #dc2626;
+  white-space: nowrap;
+  transition: background 0.1s;
+  &:hover { background: #fee2e2; }
+  mat-icon { font-size: 15px; width: 15px; height: 15px; }
+}
+
+// ── Avatar ────────────────────────────────────────────────────────────────────
+.avatar-row {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 20px 20px 4px;
+}
+
+.avatar-circle {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--ff-accent);
+  background: var(--ff-accent-light);
+  flex-shrink: 0;
+  overflow: hidden;
+
+  img { width: 100%; height: 100%; object-fit: cover; }
+}
+
+.avatar-actions { display: flex; align-items: center; gap: 8px; }
+
+// ── Info grid (read-only data) ────────────────────────────────────────────────
+.info-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.info-cell {
+  padding: 14px 20px;
+  border-bottom: 0.5px solid var(--ff-border);
+  border-right: 0.5px solid var(--ff-border);
+
+  &:nth-child(even) { border-right: none; }
+  &:nth-last-child(-n+2) { border-bottom: none; }
+  &--full { grid-column: 1 / -1; border-right: none; }
+}
+
+.info-label {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ff-text-tertiary);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  margin-bottom: 4px;
+}
+
+.info-value {
+  font-size: 13.5px;
+  color: var(--ff-text-primary);
+}
+
+.mono { font-family: 'DM Mono', monospace; font-size: 12px; }
+
+// ── Table ─────────────────────────────────────────────────────────────────────
+.s-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+
+  th {
+    text-align: left;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--ff-text-tertiary);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    padding: 10px 16px;
+    background: var(--ff-bg);
+    border-bottom: 0.5px solid var(--ff-border);
+    white-space: nowrap;
+  }
+
+  td {
+    padding: 12px 16px;
+    border-bottom: 0.5px solid var(--ff-border);
+    color: var(--ff-text-primary);
+    vertical-align: middle;
+  }
+
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--ff-bg); }
+}
+
+// ── Badges ─────────────────────────────────────────────────────────────────────
+.role-badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 11.5px;
+  font-weight: 500;
+  padding: 3px 9px;
+  border-radius: 20px;
+  white-space: nowrap;
+
+  &--admin  { background: #ede9fe; color: #4338ca; }
+  &--member { background: #e0f2fe; color: #0c4a6e; }
+  &--viewer { background: #f1f5f9; color: #334155; border: 0.5px solid var(--ff-border); }
+}
+
+.plan-badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 11.5px;
+  font-weight: 500;
+  padding: 3px 9px;
+  border-radius: 20px;
+
+  &--free       { background: var(--badge-draft-bg); color: var(--badge-draft-fg); }
+  &--pro        { background: #ede9fe; color: #4338ca; }
+  &--enterprise { background: #fef3c7; color: #92400e; }
+}
+
+.status-dot {
+  width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0;
+  &--active   { background: #16a34a; }
+  &--pending  { background: #f59e0b; }
+  &--inactive { background: var(--ff-border-hover); }
+}
+
+// ── Row action menu button ─────────────────────────────────────────────────────
+.row-menu-btn {
+  width: 28px !important; height: 28px !important; line-height: 28px !important;
+  color: var(--ff-text-tertiary) !important; opacity: 0; transition: opacity 0.1s;
+  mat-icon { font-size: 16px; }
+}
+tr:hover .row-menu-btn { opacity: 1; }
+
+.menu-danger { color: #dc2626 !important; mat-icon { color: #dc2626 !important; } }
+
+// ── Loading / empty state ──────────────────────────────────────────────────────
+.state-center {
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; padding: 48px 24px; gap: 10px; text-align: center;
+  mat-icon { font-size: 36px; width: 36px; height: 36px; color: var(--ff-text-tertiary); }
+  &__title { font-size: 14px; font-weight: 500; color: var(--ff-text-primary); margin: 0; }
+  &__sub   { font-size: 13px; color: var(--ff-text-secondary); margin: 0; }
+}

@@ -1,0 +1,509 @@
+<div class="members-page">
+
+  <!-- Header -->
+  <div class="members-header">
+    <div>
+      <h2 class="members-header__title">Members & User Management</h2>
+      <p class="members-header__sub">Manage workspace access, user groups, assign roles, and configure tenant permissions.</p>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="members-tab-nav">
+      <button class="tab-nav-btn" [class.active]="activeTab === 'members'" (click)="activeTab = 'members'">
+        <mat-icon>people</mat-icon>
+        <span>Tenant Members</span>
+        <span class="count-badge">{{ members.length }}</span>
+      </button>
+      <button class="tab-nav-btn" [class.active]="activeTab === 'groups'" (click)="activeTab = 'groups'">
+        <mat-icon>groups</mat-icon>
+        <span>User Groups</span>
+        <span class="count-badge">{{ userGroups.length }}</span>
+      </button>
+    </div>
+
+    <div class="members-header__actions">
+      <ng-container *ngIf="activeTab === 'members'">
+        <button class="ff-btn outline sm" (click)="openCreateUser()">
+          <mat-icon>person_add</mat-icon>
+          <span>Create User</span>
+        </button>
+        <button class="ff-btn primary sm" (click)="showInvite = true">
+          <mat-icon>group_add</mat-icon>
+          <span>Invite Member</span>
+        </button>
+      </ng-container>
+
+      <ng-container *ngIf="activeTab === 'groups'">
+        <button class="ff-btn primary sm" (click)="openCreateGroupModal()">
+          <mat-icon>group_add</mat-icon>
+          <span>Create User Group</span>
+        </button>
+      </ng-container>
+    </div>
+  </div>
+
+  <!-- Invite Dialog Box -->
+  <div class="modal-backdrop" *ngIf="showInvite">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Invite Team Member</h3>
+        <button class="icon-btn" (click)="cancelInvite()"><mat-icon>close</mat-icon></button>
+      </div>
+
+      <form [formGroup]="inviteForm" (ngSubmit)="sendInvite()" class="modal-body">
+        <div class="form-group">
+          <label>Email Address</label>
+          <input type="email" formControlName="email" class="ts-input" placeholder="colleague@company.com" />
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="ff-btn text" (click)="cancelInvite()">Cancel</button>
+          <button type="submit" class="ff-btn primary" [disabled]="inviteForm.invalid || inviting">
+            {{ inviting ? 'Sending…' : 'Send Invitation' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Create User Dialog Box -->
+  <div class="modal-backdrop" *ngIf="showCreateUser">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Create New User Profile</h3>
+        <button class="icon-btn" (click)="cancelCreateUser()"><mat-icon>close</mat-icon></button>
+      </div>
+
+      <form [formGroup]="createUserForm" (ngSubmit)="createUser()" class="modal-body">
+        <div class="form-group">
+          <label>Full Name</label>
+          <input type="text" formControlName="name" class="ts-input" placeholder="John Doe" />
+        </div>
+        <div class="form-group">
+          <label>Email Address</label>
+          <input type="email" formControlName="email" class="ts-input" placeholder="john@company.com" />
+        </div>
+        <div class="form-group">
+          <label>Initial Password</label>
+          <input type="password" formControlName="password" class="ts-input" placeholder="••••••••" />
+        </div>
+        <div class="form-group">
+          <label>Primary Role (Optional)</label>
+          <select formControlName="role" class="ts-input">
+            <option [ngValue]="null">Select Primary Role</option>
+            <option *ngFor="let r of roles" [value]="getRoleId(r)">{{ r.name }}</option>
+          </select>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="ff-btn text" (click)="cancelCreateUser()">Cancel</button>
+          <button type="submit" class="ff-btn primary" [disabled]="createUserForm.invalid || creatingUser">
+            {{ creatingUser ? 'Creating…' : 'Create User' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Create / Edit User Group Dialog (Clean & Simple) -->
+  <div class="modal-backdrop" *ngIf="showGroupModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>{{ editingGroup ? 'Edit User Group' : 'Create New User Group' }}</h3>
+        <button class="icon-btn" (click)="closeGroupModal()"><mat-icon>close</mat-icon></button>
+      </div>
+
+      <form [formGroup]="groupForm" (ngSubmit)="saveGroup()" class="modal-body">
+        <div class="form-group">
+          <label>Group Name *</label>
+          <input type="text" formControlName="name" class="ts-input" placeholder="e.g. DevOps Team, Frontend Guild" />
+        </div>
+
+        <div class="form-group">
+          <label>Description</label>
+          <textarea formControlName="description" class="ts-input textarea" rows="3" placeholder="Brief explanation of group scope or responsibilities..."></textarea>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="ff-btn text" (click)="closeGroupModal()">Cancel</button>
+          <button type="submit" class="ff-btn primary" [disabled]="groupForm.invalid || savingGroup">
+            {{ savingGroup ? 'Saving…' : (editingGroup ? 'Update Group' : 'Create Group') }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Manage Group Members Dialog -->
+  <div class="modal-backdrop" *ngIf="showMembersModal && managingGroup">
+    <div class="modal-box width-lg">
+      <div class="modal-header">
+        <div>
+          <h3>Manage Members: {{ managingGroup.name }}</h3>
+          <p class="sub-text">Select workspace members to assign to this group.</p>
+        </div>
+        <button class="icon-btn" (click)="closeMembersModal()"><mat-icon>close</mat-icon></button>
+      </div>
+
+      <div class="modal-body">
+        <div class="search-box mb-3">
+          <mat-icon>search</mat-icon>
+          <input type="text" [(ngModel)]="groupMemberSearchQuery" class="ts-input" placeholder="Search members by name or email..." />
+        </div>
+
+        <div class="members-checklist">
+          <div *ngFor="let m of filteredMembersForGroup"
+               class="checklist-item"
+               [class.selected]="selectedGroupMemberIdsMap[m.id]"
+               (click)="toggleGroupMember(m.id)">
+            
+            <div class="checkbox-container">
+              <mat-icon *ngIf="selectedGroupMemberIdsMap[m.id]" class="checked">check_box</mat-icon>
+              <mat-icon *ngIf="!selectedGroupMemberIdsMap[m.id]">check_box_outline_blank</mat-icon>
+            </div>
+
+            <div class="member-profile-mini">
+              <div class="member-avatar sm">
+                <img *ngIf="m.avatarUrl" [src]="m.avatarUrl" [alt]="m.name" />
+                <span *ngIf="!m.avatarUrl">{{ initials(m.name) }}</span>
+              </div>
+              <div>
+                <div class="m-name">{{ m.name }}</div>
+                <div class="m-email">{{ m.email }}</div>
+              </div>
+            </div>
+
+            <span *ngIf="selectedGroupMemberIdsMap[m.id]" class="member-tag">MEMBER</span>
+          </div>
+
+          <div *ngIf="filteredMembersForGroup.length === 0" class="empty-members-search">
+            <p>No matching members found.</p>
+          </div>
+        </div>
+
+        <div class="modal-footer mt-3">
+          <button type="button" class="ff-btn text" (click)="closeMembersModal()">Cancel</button>
+          <button type="button" class="ff-btn primary" (click)="saveGroupMembers()" [disabled]="savingGroupMembers">
+            {{ savingGroupMembers ? 'Saving…' : 'Save Group Members' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content Body -->
+  <div class="members-body">
+
+    <!-- ── TAB 1: MEMBERS LIST ──────────────────────────────────────────────── -->
+    <div class="card-box" *ngIf="activeTab === 'members'">
+      <div class="card-box__header">
+        <span class="member-count">{{ members.length }} {{ members.length === 1 ? 'member' : 'members' }} registered</span>
+      </div>
+
+      <!-- Loading State -->
+      <div class="loading-state" *ngIf="loading">
+        <mat-spinner diameter="32"></mat-spinner>
+        <span>Loading workspace members…</span>
+      </div>
+
+      <!-- Empty State -->
+      <div class="empty-state" *ngIf="!loading && members.length === 0">
+        <mat-icon>group_off</mat-icon>
+        <p>No members found in this workspace.</p>
+      </div>
+
+      <!-- Members Table -->
+      <table class="members-table" *ngIf="!loading && members.length > 0">
+        <thead>
+          <tr>
+            <th>MEMBER</th>
+            <th>ASSIGNED ROLES</th>
+            <th>USER GROUPS</th>
+            <th>STATUS</th>
+            <th>ACTIONS</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let member of members" class="member-row" (click)="openMemberDetails(member)">
+            
+            <!-- Member Profile Info -->
+            <td class="col-member">
+              <div class="member-profile">
+                <div class="member-avatar">
+                  <img *ngIf="member.avatarUrl" [src]="member.avatarUrl" [alt]="member.name" />
+                  <span *ngIf="!member.avatarUrl">{{ initials(member.name) }}</span>
+                </div>
+                <div>
+                  <div class="member-name">{{ member.name }}</div>
+                  <div class="member-email">{{ member.email }}</div>
+                </div>
+              </div>
+            </td>
+
+            <!-- Assigned Roles Badges -->
+            <td class="col-roles">
+              <div class="roles-chips-container">
+                <span *ngFor="let r of member.assignedRoles" class="role-chip">
+                  <mat-icon class="role-chip__icon">verified_user</mat-icon>
+                  <span>{{ r.name }}</span>
+                </span>
+
+                <span *ngIf="member.assignedRoles.length === 0" class="role-chip empty">
+                  No roles assigned
+                </span>
+              </div>
+            </td>
+
+            <!-- User Groups Badges (Clean & Subtle) -->
+            <td class="col-groups">
+              <div class="groups-chips-container">
+                <span *ngFor="let g of getMemberUserGroups(member.id)" class="role-chip">
+                  <mat-icon class="role-chip__icon">groups</mat-icon>
+                  <span>{{ g.name }}</span>
+                </span>
+                <span *ngIf="getMemberUserGroups(member.id).length === 0" class="role-chip empty">
+                  No groups
+                </span>
+              </div>
+            </td>
+
+            <!-- Status Pill -->
+            <td class="col-status">
+              <span class="status-pill" [ngClass]="member.isActive !== false ? 'active' : 'inactive'">
+                <span class="dot"></span>
+                {{ member.isActive !== false ? 'Active' : 'Inactive' }}
+              </span>
+            </td>
+
+            <!-- Action Button -->
+            <td class="col-actions" (click)="$event.stopPropagation()">
+              <button class="ff-btn outline sm" (click)="openMemberDetails(member)">
+                <mat-icon>manage_accounts</mat-icon>
+                <span>Manage Details</span>
+              </button>
+            </td>
+
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ── TAB 2: USER GROUPS TABLE ────────────────────────────────────────── -->
+    <div class="card-box" *ngIf="activeTab === 'groups'">
+      <div class="card-box__header">
+        <span class="member-count">{{ userGroups.length }} {{ userGroups.length === 1 ? 'user group' : 'user groups' }} configured</span>
+      </div>
+
+      <!-- Loading State -->
+      <div class="loading-state" *ngIf="loadingGroups">
+        <mat-spinner diameter="32"></mat-spinner>
+        <span>Loading tenant user groups…</span>
+      </div>
+
+      <!-- Empty State -->
+      <div class="empty-state" *ngIf="!loadingGroups && userGroups.length === 0">
+        <mat-icon>groups</mat-icon>
+        <p>No user groups defined yet.</p>
+        <p class="sub-desc">User groups allow you to organize team members and share notes with specific teams (e.g. DevOps, Engineering, Management).</p>
+        <button class="ff-btn primary sm mt-3" (click)="openCreateGroupModal()">
+          <mat-icon>group_add</mat-icon>
+          <span>Create First User Group</span>
+        </button>
+      </div>
+
+      <!-- User Groups Table -->
+      <table class="members-table" *ngIf="!loadingGroups && userGroups.length > 0">
+        <thead>
+          <tr>
+            <th>GROUP NAME</th>
+            <th>DESCRIPTION</th>
+            <th>MEMBERS</th>
+            <th>ACTIONS</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let group of userGroups" class="member-row" (click)="openManageMembersModal(group)">
+            
+            <td class="col-member">
+              <div class="member-profile">
+                <div class="member-avatar">
+                  <mat-icon>groups</mat-icon>
+                </div>
+                <div>
+                  <div class="member-name">{{ group.name }}</div>
+                </div>
+              </div>
+            </td>
+
+            <td class="col-desc">
+              <span class="desc-text">{{ group.description || '—' }}</span>
+            </td>
+
+            <td class="col-members-count">
+              <div class="members-stack">
+                <div class="members-stack__avatars">
+                  <ng-container *ngFor="let detail of (group.memberDetails || []).slice(0, 4)">
+                    <div class="stack-avatar" [title]="detail.name + ' (' + detail.email + ')'">
+                      <span>{{ initials(detail.name) }}</span>
+                    </div>
+                  </ng-container>
+                </div>
+                <span class="members-count-badge">
+                  {{ (group.memberUserIds || []).length }} {{ (group.memberUserIds || []).length === 1 ? 'member' : 'members' }}
+                </span>
+              </div>
+            </td>
+
+            <td class="col-actions" (click)="$event.stopPropagation()">
+              <div class="table-actions-row">
+                <button class="ff-btn outline sm" (click)="openManageMembersModal(group)">
+                  <mat-icon>group</mat-icon>
+                  <span>Members</span>
+                </button>
+                <button class="icon-btn" [matMenuTriggerFor]="groupMenu">
+                  <mat-icon>more_vert</mat-icon>
+                </button>
+                <mat-menu #groupMenu="matMenu">
+                  <button mat-menu-item (click)="openManageMembersModal(group)">
+                    <mat-icon>person_add</mat-icon>
+                    <span>Manage Members</span>
+                  </button>
+                  <button mat-menu-item (click)="openEditGroupModal(group)">
+                    <mat-icon>edit</mat-icon>
+                    <span>Edit Details</span>
+                  </button>
+                  <mat-divider></mat-divider>
+                  <button mat-menu-item (click)="deleteGroup(group)">
+                    <mat-icon color="warn">delete</mat-icon>
+                    <span class="text-danger">Delete Group</span>
+                  </button>
+                </mat-menu>
+              </div>
+            </td>
+
+          </tr>
+        </tbody>
+      </table>
+
+    </div>
+
+  </div>
+
+  <!-- ── USER DETAILS SIDE DRAWER ────────────────────────────────────────────── -->
+  <div class="drawer-backdrop" *ngIf="drawerOpen" (click)="closeDrawer()"></div>
+
+  <div class="user-drawer" [class.user-drawer--open]="drawerOpen" *ngIf="selectedMember">
+    
+    <!-- Drawer Header -->
+    <div class="drawer-header">
+      <div class="drawer-user-info">
+        <div class="drawer-avatar">
+          <img *ngIf="selectedMember.avatarUrl" [src]="selectedMember.avatarUrl" [alt]="selectedMember.name" />
+          <span *ngIf="!selectedMember.avatarUrl">{{ initials(selectedMember.name) }}</span>
+        </div>
+        <div>
+          <h3 class="drawer-user-name">{{ selectedMember.name }}</h3>
+          <div class="drawer-user-email">{{ selectedMember.email }}</div>
+          <span class="drawer-user-id">ID: {{ selectedMember.id }}</span>
+        </div>
+      </div>
+      <button class="close-drawer-btn" (click)="closeDrawer()">
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+
+    <!-- Drawer Navigation Tabs -->
+    <div class="drawer-tabs">
+      <button class="drawer-tab-btn" [class.active]="activeDrawerTab === 'roles'" (click)="activeDrawerTab = 'roles'">
+        <mat-icon>admin_panel_settings</mat-icon>
+        <span>Role Assignments</span>
+      </button>
+      <button class="drawer-tab-btn" [class.active]="activeDrawerTab === 'details'" (click)="activeDrawerTab = 'details'">
+        <mat-icon>person</mat-icon>
+        <span>User Permissions</span>
+      </button>
+      <button class="drawer-tab-btn" [class.active]="activeDrawerTab === 'actions'" (click)="activeDrawerTab = 'actions'">
+        <mat-icon>settings</mat-icon>
+        <span>Governance</span>
+      </button>
+    </div>
+
+    <!-- Drawer Body -->
+    <div class="drawer-body">
+
+      <!-- Tab 1: Role Assignments (Multi-Role Manager) -->
+      <div *ngIf="activeDrawerTab === 'roles'" class="drawer-section">
+        <div class="section-title">
+          <h4>Assigned Workspace Roles</h4>
+          <p>Check all roles to grant this user access privileges.</p>
+        </div>
+
+        <div class="roles-selection-list">
+          <div *ngFor="let role of roles"
+               class="role-card-option"
+               [class.role-card-option--selected]="selectedRoleIdsMap[getRoleId(role)]"
+               (click)="toggleRoleSelection(getRoleId(role))">
+
+            <div class="role-checkbox">
+              <mat-icon *ngIf="selectedRoleIdsMap[getRoleId(role)]">check_box</mat-icon>
+              <mat-icon *ngIf="!selectedRoleIdsMap[getRoleId(role)]">check_box_outline_blank</mat-icon>
+            </div>
+
+            <div class="role-card-meta">
+              <div class="role-card-name">{{ role.name }}</div>
+              <div class="role-card-desc">{{ role.description || 'System defined role' }}</div>
+            </div>
+
+            <span *ngIf="selectedRoleIdsMap[getRoleId(role)]" class="assigned-tag">ASSIGNED</span>
+          </div>
+        </div>
+
+        <div class="drawer-footer">
+          <button class="ff-btn primary" (click)="saveRoleAssignments()" [disabled]="savingRoles">
+            <mat-icon *ngIf="savingRoles" class="spin">sync</mat-icon>
+            {{ savingRoles ? 'Saving Roles…' : 'Save Role Assignments' }}
+          </button>
+        </div>
+      </div>
+
+      <!-- Tab 2: Feature Permissions Link -->
+      <div *ngIf="activeDrawerTab === 'details'" class="drawer-section">
+        <div class="info-block">
+          <div class="info-row">
+            <span class="info-label">Full Name:</span>
+            <span class="info-val">{{ selectedMember.name }}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Email:</span>
+            <span class="info-val">{{ selectedMember.email }}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Account Status:</span>
+            <span class="info-val">{{ selectedMember.isActive !== false ? 'Active' : 'Disabled' }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 3: Governance Actions -->
+      <div *ngIf="activeDrawerTab === 'actions'" class="drawer-section">
+        <div class="section-title">
+          <h4>Account Governance</h4>
+          <p>Administrative actions for {{ selectedMember.name }}</p>
+        </div>
+
+        <div class="governance-actions-list">
+          <button class="gov-btn danger" (click)="removeMember(selectedMember)">
+            <mat-icon>person_remove</mat-icon>
+            <div>
+              <div class="gov-title">Remove User Profile</div>
+              <div class="gov-desc">Revoke workspace access for this member.</div>
+            </div>
+          </button>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+</div>

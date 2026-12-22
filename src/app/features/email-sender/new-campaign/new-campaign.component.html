@@ -1,0 +1,403 @@
+<div class="campaign-page">
+
+  <!-- ── Topbar ── -->
+  <div class="detail-topbar">
+    <div class="detail-topbar__left">
+      <button class="back-btn" (click)="goBack()">
+        <mat-icon>arrow_back</mat-icon>
+      </button>
+      <nav class="breadcrumb">
+        <span class="breadcrumb__link" (click)="goBack()">Email Sender</span>
+        <mat-icon class="breadcrumb__sep">chevron_right</mat-icon>
+        <span class="breadcrumb__current">Campaign manager</span>
+      </nav>
+    </div>
+    <div class="detail-topbar__right">
+      <button class="ff-btn secondary sm" (click)="openRestrictionsDialog()">
+        <mat-icon>shield</mat-icon> Restrictions
+      </button>
+    </div>
+  </div>
+
+  <!-- ── Step indicator ── -->
+  <div class="step-bar">
+    <div class="step" [class.step--active]="step === 'setup' || step === 'uploading'" [class.step--done]="step === 'report' || step === 'sending' || step === 'done'">
+      <div class="step__dot"><mat-icon *ngIf="step !== 'setup' && step !== 'uploading'">check</mat-icon><span *ngIf="step === 'setup' || step === 'uploading'">1</span></div>
+      <span class="step__label">Setup & upload</span>
+    </div>
+    <div class="step__line" [class.step__line--done]="step === 'report' || step === 'sending' || step === 'done'"></div>
+    <div class="step" [class.step--active]="step === 'report'" [class.step--done]="step === 'sending' || step === 'done'">
+      <div class="step__dot"><mat-icon *ngIf="step === 'sending' || step === 'done'">check</mat-icon><span *ngIf="step !== 'sending' && step !== 'done'">2</span></div>
+      <span class="step__label">Review report</span>
+    </div>
+    <div class="step__line" [class.step__line--done]="step === 'sending' || step === 'done'"></div>
+    <div class="step" [class.step--active]="step === 'sending'" [class.step--done]="step === 'done'">
+      <div class="step__dot"><mat-icon *ngIf="step === 'done'">check</mat-icon><span *ngIf="step !== 'done'">3</span></div>
+      <span class="step__label">Send</span>
+    </div>
+  </div>
+
+  <div class="campaign-body">
+
+    <!-- ═══ STEP 1: SETUP ═══ -->
+    <ng-container *ngIf="step === 'setup' || step === 'uploading'">
+
+      <div class="two-col">
+
+        <!-- Left: campaign form -->
+        <div class="form-col" [formGroup]="setupForm">
+          <div class="s-card">
+            <div class="s-card__head"><span class="s-card__title">Target campaign</span></div>
+            <div class="s-card__body">
+
+              <!-- Radio toggle for New vs Existing Campaign -->
+              <div class="form-group">
+                <label class="ff-label">Campaign option</label>
+                <div class="radio-group" style="display:flex; gap:16px; margin-top:6px;">
+                  <label style="cursor:pointer; display:flex; align-items:center; gap:6px;">
+                    <input type="radio" formControlName="campaignSelection" value="new" />
+                    <span>Create new campaign</span>
+                  </label>
+                  <label style="cursor:pointer; display:flex; align-items:center; gap:6px;">
+                    <input type="radio" formControlName="campaignSelection" value="existing" />
+                    <span>Add to existing campaign</span>
+                  </label>
+                </div>
+              </div>
+
+              <!-- Existing Campaign Selector -->
+              <div *ngIf="setupForm.value.campaignSelection === 'existing'" class="form-group" style="margin-top:14px;">
+                <label class="ff-label">Select existing campaign <span class="req">*</span></label>
+                <div *ngIf="loadingCampaigns" class="loading-row"><mat-spinner diameter="16" /><span>Loading campaigns…</span></div>
+                <select *ngIf="!loadingCampaigns" class="ff-input ff-select" formControlName="existingCampaignId">
+                  <option value="">— Select a campaign —</option>
+                  <option *ngFor="let c of existingCampaigns" [value]="c.id">{{ c.name }} ({{ c.templateName || 'No template' }})</option>
+                </select>
+                <span class="field-error" *ngIf="f['existingCampaignId'].invalid && f['existingCampaignId'].touched">Please select a campaign.</span>
+              </div>
+
+              <!-- New Campaign Name -->
+              <div *ngIf="setupForm.value.campaignSelection === 'new'" class="form-group" style="margin-top:14px;">
+                <label class="ff-label">Campaign name <span class="req">*</span></label>
+                <input class="ff-input" formControlName="campaignName" placeholder="e.g. Q2 Outreach 2025" autocomplete="off" />
+                <span class="field-error" *ngIf="f['campaignName'].invalid && f['campaignName'].touched">Required.</span>
+              </div>
+
+              <!-- Template selector -->
+              <div *ngIf="setupForm.value.campaignSelection === 'new'" class="form-group" style="margin-top:14px;">
+                <label class="ff-label">Email template <span class="req">*</span></label>
+                <div *ngIf="loadingTemplates" class="loading-row"><mat-spinner diameter="16" /><span>Loading templates…</span></div>
+                <select *ngIf="!loadingTemplates" class="ff-input ff-select" formControlName="templateId">
+                  <option value="">— Select a template —</option>
+                  <option *ngFor="let t of templates" [value]="t.id">{{ t.name }}</option>
+                </select>
+                <span class="field-error" *ngIf="f['templateId'].invalid && f['templateId'].touched">Please select a template.</span>
+              </div>
+
+              <!-- Template preview -->
+              <div *ngIf="selectedTemplate && selectedTemplate.name" class="template-preview" style="margin-top:14px;">
+                <div class="template-preview__head">
+                  <mat-icon>visibility</mat-icon>
+                  Template: {{ selectedTemplate.name }}
+                </div>
+                <div class="template-preview__subject">Subject: {{ selectedTemplate.subject }}</div>
+                <div class="template-preview__vars">
+                  Variables:
+                  <span *ngFor="let v of selectedTemplate.variables" class="var-chip">{{ v }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Resend Cooldown Protection Card -->
+          <div class="s-card" style="margin-top:16px;">
+            <div class="s-card__head">
+              <span class="s-card__title" style="display:flex; align-items:center; gap:6px;">
+                <mat-icon style="color:#6366f1; font-size:18px; width:18px; height:18px;">shield</mat-icon>
+                Resend Cooldown Protection
+              </span>
+            </div>
+            <div class="s-card__body">
+              <div class="form-group">
+                <label class="ff-label">Duplicate / Recent Send Policy</label>
+                <div style="display:flex; flex-direction:column; gap:10px; margin-top:8px;">
+                  <label style="cursor:pointer; display:flex; align-items:flex-start; gap:8px;">
+                    <input type="radio" name="cooldownOption" [value]="true" [(ngModel)]="enforceCooldown" [ngModelOptions]="{standalone: true}" />
+                    <div>
+                      <div style="font-weight:600; font-size:13px; color:#111827;">Enforce Cooldown Restriction (Recommended)</div>
+                      <div style="font-size:12px; color:#6b7280;">Automatically skips contacts emailed within the configured restriction window (e.g. 480 hours / 20 days) to prevent spamming.</div>
+                    </div>
+                  </label>
+                  <label style="cursor:pointer; display:flex; align-items:flex-start; gap:8px;">
+                    <input type="radio" name="cooldownOption" [value]="false" [(ngModel)]="enforceCooldown" [ngModelOptions]="{standalone: true}" />
+                    <div>
+                      <div style="font-weight:600; font-size:13px; color:#111827;">Override Restriction (Force Send)</div>
+                      <div style="font-size:12px; color:#6b7280;">Bypass cooldown protection and allow re-sending to contacts regardless of recent send history.</div>
+                    </div>
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Right: upload / contact entry area -->
+        <div class="upload-col">
+          <div class="s-card">
+            <div class="s-card__head">
+              <span class="s-card__title">Add contacts</span>
+              <div class="mode-tabs">
+                <button class="mode-tab" [class.mode-tab--active]="uploadMode === 'csv'" (click)="setMode('csv')">CSV</button>
+                <button class="mode-tab" [class.mode-tab--active]="uploadMode === 'raw-csv'" (click)="setMode('raw-csv')">Raw CSV</button>
+                <button class="mode-tab" [class.mode-tab--active]="uploadMode === 'pdf'" (click)="setMode('pdf')">PDF</button>
+                <button class="mode-tab" [class.mode-tab--active]="uploadMode === 'html'" (click)="setMode('html')">HTML</button>
+                <button class="mode-tab" [class.mode-tab--active]="uploadMode === 'individual'" (click)="setMode('individual')">Individual</button>
+              </div>
+            </div>
+            <div class="s-card__body">
+
+              <!-- CSV mode hint -->
+              <div *ngIf="uploadMode === 'csv'" class="format-hint">
+                <mat-icon>info_outline</mat-icon>
+                <span>CSV format: <code>name, email, company</code> (one row per contact, header row optional)</span>
+              </div>
+
+              <!-- Raw CSV mode hint -->
+              <div *ngIf="uploadMode === 'raw-csv'" class="format-hint">
+                <mat-icon>info_outline</mat-icon>
+                <span>Raw CSV format: Comma-separated or plain email list — we'll extract emails and generate name & company automatically.</span>
+              </div>
+
+              <!-- PDF/HTML mode hint -->
+              <div *ngIf="uploadMode === 'pdf' || uploadMode === 'html'" class="format-hint">
+                <mat-icon>info_outline</mat-icon>
+                <span>Upload {{ uploadMode === 'pdf' ? 'PDF' : 'HTML' }} files — we'll extract all valid email addresses automatically.</span>
+              </div>
+
+              <!-- Individual mode hint & form -->
+              <div *ngIf="uploadMode === 'individual'" class="individual-section">
+                <div class="format-hint">
+                  <mat-icon>person_add</mat-icon>
+                  <span>Enter recipient email details manually to add to the campaign.</span>
+                </div>
+
+                <div class="individual-list" style="display:flex; flex-direction:column; gap:10px; margin-top:12px;">
+                  <div *ngFor="let contact of individualContacts; let i = index" class="individual-row" style="display:flex; gap:8px; align-items:center;">
+                    <input class="ff-input" [(ngModel)]="contact.email" placeholder="Email address *" style="flex:2;" />
+                    <input class="ff-input" [(ngModel)]="contact.name" placeholder="Name (optional)" style="flex:1.5;" />
+                    <input class="ff-input" [(ngModel)]="contact.company" placeholder="Company (optional)" style="flex:1.5;" />
+                    <button class="file-item__remove" (click)="removeIndividualRow(i)" [disabled]="individualContacts.length <= 1">
+                      <mat-icon>delete</mat-icon>
+                    </button>
+                  </div>
+                </div>
+
+                <button class="ff-btn secondary sm" (click)="addIndividualRow()" style="margin-top:12px;">
+                  <mat-icon>add</mat-icon> Add another contact
+                </button>
+              </div>
+
+              <!-- Drop zone for CSV / PDF / HTML -->
+              <div
+                *ngIf="uploadMode !== 'individual'"
+                class="drop-zone"
+                [class.drop-zone--active]="dragOver"
+                [class.drop-zone--has-files]="selectedFiles.length > 0"
+                (dragover)="onDragOver($event)"
+                (dragleave)="onDragLeave()"
+                (drop)="onDrop($event)"
+                (click)="fileInput.click()"
+              >
+                <input #fileInput type="file" [accept]="acceptTypes" [multiple]="uploadMode !== 'csv'" (change)="onFileInput($event)" style="display:none" />
+                <mat-icon class="drop-zone__icon">{{ selectedFiles.length > 0 ? 'check_circle' : 'upload_file' }}</mat-icon>
+                <p class="drop-zone__primary">
+                  {{ selectedFiles.length > 0 ? selectedFiles.length + ' file' + (selectedFiles.length > 1 ? 's' : '') + ' selected' : 'Drop files here or click to browse' }}
+                </p>
+                <p class="drop-zone__secondary">{{ (uploadMode === 'raw-csv' ? 'CSV / TXT' : uploadMode.toUpperCase()) }} files only</p>
+              </div>
+
+              <!-- File list for file uploads -->
+              <div *ngIf="uploadMode !== 'individual' && selectedFiles.length > 0" class="file-list">
+                <div *ngFor="let f of selectedFiles; let i = index" class="file-item">
+                  <mat-icon class="file-item__icon">description</mat-icon>
+                  <span class="file-item__name">{{ f.name }}</span>
+                  <span class="file-item__size">{{ (f.size / 1024).toFixed(1) }} KB</span>
+                  <button class="file-item__remove" (click)="removeFile(i); $event.stopPropagation()">
+                    <mat-icon>close</mat-icon>
+                  </button>
+                </div>
+              </div>
+
+            </div>
+            <div class="s-card__footer">
+              <button
+                class="ff-btn primary"
+                (click)="upload()"
+                [disabled]="!canProceed || step === 'uploading'"
+              >
+                <mat-spinner *ngIf="step === 'uploading'" diameter="13" />
+                <mat-icon *ngIf="step !== 'uploading'">cloud_upload</mat-icon>
+                {{ step === 'uploading' ? 'Processing…' : (uploadMode === 'individual' ? 'Add & analyze contacts' : 'Upload & analyze') }}
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </ng-container>
+
+    <!-- ═══ STEP 2: REPORT ═══ -->
+    <ng-container *ngIf="step === 'report' && uploadResult">
+
+      <!-- Summary cards -->
+      <div class="report-stats">
+        <div class="report-stat">
+          <span class="report-stat__val">{{ uploadResult.totalParsed }}</span>
+          <span class="report-stat__label">Total parsed</span>
+        </div>
+        <div class="report-stat report-stat--fresh">
+          <span class="report-stat__val">{{ uploadResult.freshEmails }}</span>
+          <span class="report-stat__label">Fresh (new)</span>
+        </div>
+        <div class="report-stat report-stat--existing">
+          <span class="report-stat__val">{{ uploadResult.existingEmails }}</span>
+          <span class="report-stat__label">Existing (system)</span>
+        </div>
+        <div class="report-stat report-stat--skipped">
+          <span class="report-stat__val">{{ uploadResult.skippedEmails.length }}</span>
+          <span class="report-stat__label">Skipped</span>
+        </div>
+      </div>
+
+      <!-- Cooldown Skipped Notification Banner -->
+      <div *ngIf="uploadResult.skippedEmails && uploadResult.skippedEmails.length > 0" class="selection-banner" style="background:#fffbe0; border-color:#fde047; color:#854d0e; margin-top:16px;">
+        <div class="selection-banner__info">
+          <mat-icon style="color:#d97706;">shield</mat-icon>
+          <span><strong>{{ uploadResult.skippedEmails.length }}</strong> contact(s) were automatically skipped because they were emailed recently within the configured cooldown restriction period.</span>
+        </div>
+      </div>
+
+      <!-- Contacts table -->
+      <div class="s-card">
+        <div class="s-card__head">
+          <span class="s-card__title">Contact list — {{ uploadResult.contacts.length }} contacts</span>
+          <div class="legend">
+            <span class="legend-dot legend-dot--fresh"></span><span class="legend-label">Fresh</span>
+            <span class="legend-dot legend-dot--existing"></span><span class="legend-label">Existing</span>
+          </div>
+        </div>
+        <div class="contacts-table-wrap">
+          <table class="contacts-table">
+            <thead>
+              <tr>
+                <th>Status</th>
+                <th>Type</th>
+                <th>Email</th>
+                <th>Name</th>
+                <th>Company</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let c of uploadResult.contacts" [class.row--existing]="!c.isNew">
+                <td>
+                  <span class="contact-badge" [class.contact-badge--fresh]="c.isNew" [class.contact-badge--existing]="!c.isNew">
+                    {{ c.status }}
+                  </span>
+                </td>
+                <td>
+                  <span class="contact-badge" [class.contact-badge--fresh]="c.isNew" [class.contact-badge--existing]="!c.isNew">
+                    {{ c.isNew ? 'Fresh' : 'Existing' }}
+                  </span>
+                </td>
+                <td class="email-cell">{{ c.email }}</td>
+                <td>{{ c.name || '—' }}</td>
+                <td class="text-secondary">{{ c.company || '—' }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="s-card__footer" style="flex-direction: column; align-items: stretch; gap: 12px;">
+          <!-- Schedule for Later Option -->
+          <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 8px;">
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13px; font-weight: 600; color: #1e293b;">
+              <input type="checkbox" [(ngModel)]="scheduleForLater" (change)="onScheduleToggle()" />
+              <span>⏰ Schedule campaign for later</span>
+            </label>
+
+            <div *ngIf="scheduleForLater" style="display: flex; flex-direction: column; gap: 4px; padding-top: 6px; border-top: 1px dashed #cbd5e1;">
+              <label style="font-size: 12px; font-weight: 600; color: #475569;">Delivery Date & Time *</label>
+              <input type="datetime-local" class="ff-input" [(ngModel)]="scheduledDateTime" style="max-width: 320px;" required />
+            </div>
+          </div>
+
+          <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+            <button class="ff-btn ghost sm" (click)="step = 'setup'">
+              <mat-icon>arrow_back</mat-icon> Back
+            </button>
+            <button
+              class="ff-btn primary"
+              (click)="sendAll()"
+              [disabled]="eligibleContactsCount === 0 || (scheduleForLater && !scheduledDateTime)"
+            >
+              <mat-icon>{{ scheduleForLater ? 'schedule' : 'send' }}</mat-icon>
+              {{ scheduleForLater ? 'Schedule ' + eligibleContactsCount + ' email(s)' : 'Send ' + eligibleContactsCount + ' eligible email' + (eligibleContactsCount === 1 ? '' : 's') }}
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </ng-container>
+
+    <!-- ═══ STEP 3: SENDING ═══ -->
+    <ng-container *ngIf="step === 'sending' || step === 'done'">
+      <div class="send-status-card">
+
+        <div class="send-status-card__icon" [class.send-status-card__icon--done]="step === 'done'">
+          <mat-spinner *ngIf="step === 'sending'" diameter="40" />
+          <mat-icon *ngIf="step === 'done'">mark_email_read</mat-icon>
+        </div>
+
+        <h2 class="send-status-card__title">
+          {{ step === 'sending' ? 'Sending emails…' : 'Campaign processing complete!' }}
+        </h2>
+        <p class="send-status-card__sub">
+          {{ step === 'sending'
+              ? 'Emails are being dispatched. Progress updates automatically.'
+              : 'Processed ' + totalToSend + ' emails.' }}
+        </p>
+
+        <!-- Progress breakdown badges -->
+        <div style="display: flex; gap: 12px; margin: 16px 0; justify-content: center; flex-wrap: wrap;">
+          <span style="display:inline-flex; align-items:center; gap:4px; padding:4px 10px; border-radius:12px; font-size:12px; font-weight:600; background:#dcfce7; color:#166534;">
+            <mat-icon style="font-size:14px; width:14px; height:14px;">check_circle</mat-icon> Sent: {{ sentCount }}
+          </span>
+          <span *ngIf="failedCount > 0" style="display:inline-flex; align-items:center; gap:4px; padding:4px 10px; border-radius:12px; font-size:12px; font-weight:600; background:#fee2e2; color:#991b1b;">
+            <mat-icon style="font-size:14px; width:14px; height:14px;">error</mat-icon> Failed: {{ failedCount }}
+          </span>
+          <span *ngIf="skippedCount > 0" style="display:inline-flex; align-items:center; gap:4px; padding:4px 10px; border-radius:12px; font-size:12px; font-weight:600; background:#fef3c7; color:#92400e;">
+            <mat-icon style="font-size:14px; width:14px; height:14px;">block</mat-icon> Skipped: {{ skippedCount }}
+          </span>
+        </div>
+
+        <!-- Progress bar -->
+        <div class="progress-wrap">
+          <div class="progress-bar">
+            <div class="progress-bar__fill" [style.width.%]="sendProgress"></div>
+          </div>
+          <div class="progress-label">
+            {{ (sentCount + failedCount + skippedCount) | number }} / {{ totalToSend | number }}
+            ({{ sendProgress }}%)
+          </div>
+        </div>
+
+        <button *ngIf="step === 'done'" class="ff-btn primary" (click)="goToDashboard()">
+          <mat-icon>dashboard</mat-icon>
+          Back to dashboard
+        </button>
+
+      </div>
+    </ng-container>
+
+  </div>
+</div>

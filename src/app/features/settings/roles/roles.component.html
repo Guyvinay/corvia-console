@@ -1,0 +1,174 @@
+<div class="settings-view settings-view--ultra-wide">
+
+  <div class="page-header">
+    <div class="page-header__text">
+      <h2 class="page-header__title">Roles &amp; permissions</h2>
+      <p class="page-header__sub">Control what each role can do across workspace features, security settings, and platform operations</p>
+    </div>
+    <button class="ff-btn primary sm" (click)="showNewRole = true" [disabled]="showNewRole">
+      <mat-icon>add</mat-icon>
+      New role
+    </button>
+  </div>
+
+  <!-- Loading -->
+  <div *ngIf="loading" class="state-center">
+    <mat-spinner diameter="28" />
+  </div>
+
+  <ng-container *ngIf="!loading">
+
+    <!-- ── New role form ── -->
+    <div *ngIf="showNewRole" class="s-card" [formGroup]="newRoleForm">
+      <div class="s-card__header">
+        <span class="s-card__title">Create new role</span>
+        <button class="close-btn" (click)="showNewRole = false; newRoleForm.reset()">
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
+      <div class="form-grid" style="padding:16px 20px;">
+        <div class="form-group">
+          <label class="ff-label">Role name <span class="req">*</span></label>
+          <input class="ff-input" formControlName="name" placeholder="e.g. Editor" autocomplete="off" />
+          <span class="field-error" *ngIf="f['name'].invalid && f['name'].touched">Required.</span>
+        </div>
+        <div class="form-group">
+          <label class="ff-label">Description</label>
+          <input class="ff-input" formControlName="description" placeholder="What can this role do?" />
+        </div>
+      </div>
+      <div class="s-card__footer">
+        <button class="ff-btn ghost sm" (click)="showNewRole = false; newRoleForm.reset()">Cancel</button>
+        <button class="ff-btn primary sm" (click)="createRole()" [disabled]="newRoleForm.invalid || creatingRole">
+          <mat-spinner *ngIf="creatingRole" diameter="13" />
+          {{ creatingRole ? 'Creating...' : 'Create role' }}
+        </button>
+      </div>
+    </div>
+
+    <!-- ── Roles split layout ── -->
+    <div class="roles-layout">
+
+      <!-- Role list -->
+      <aside class="role-list">
+        <div
+          *ngFor="let role of roles"
+          class="role-item"
+          [class.role-item--active]="selectedRole?.id === role.id"
+          (click)="selectRole(role)"
+        >
+          <div class="role-item__top">
+            <span class="role-badge" [ngClass]="roleBadgeClass(role)">{{ role.name }}</span>
+            <span *ngIf="role.isSystem" class="sys-tag">System</span>
+            <span class="role-item__count">{{ role.memberCount }}</span>
+          </div>
+          <p class="role-item__desc">{{ role.description }}</p>
+        </div>
+      </aside>
+
+      <!-- Permission matrix -->
+      <div class="perm-panel" *ngIf="selectedRole">
+
+        <div class="perm-panel__header">
+          <div class="perm-panel__info">
+            <div class="perm-panel__title">
+              {{ selectedRole.name }}
+              <span *ngIf="selectedRole.isSystem" class="sys-tag">Read-only</span>
+              <span class="perm-counter-badge">{{ enabledPermissionsCount }} / {{ totalPermissionsCount }} Active</span>
+            </div>
+            <div class="perm-panel__desc">{{ selectedRole.description }}</div>
+          </div>
+
+          <div class="perm-panel__actions">
+            <div *ngIf="selectedRole.isSystem" class="readonly-notice">
+              <mat-icon>info_outline</mat-icon>
+              System roles cannot be modified
+            </div>
+            <ng-container *ngIf="!selectedRole.isSystem">
+              <button class="ff-btn ghost sm" (click)="selectAllGlobal()" title="Enable all permissions">
+                Select all
+              </button>
+              <button class="ff-btn ghost sm" (click)="clearAllGlobal()" title="Clear all permissions">
+                Clear all
+              </button>
+              <button class="ff-btn ghost sm" (click)="duplicateRole(selectedRole)" title="Duplicate role settings">
+                <mat-icon>content_copy</mat-icon>
+                Duplicate
+              </button>
+              <button
+                class="ff-btn primary sm"
+                (click)="savePermissions()"
+                [disabled]="!isDirty || saving"
+              >
+                <mat-spinner *ngIf="saving" diameter="13" />
+                {{ saving ? 'Saving...' : 'Save changes' }}
+              </button>
+              <button class="ff-btn-danger sm" (click)="deleteRole(selectedRole)" title="Delete role">
+                <mat-icon>delete_outline</mat-icon>
+              </button>
+            </ng-container>
+          </div>
+        </div>
+
+        <!-- Search Bar -->
+        <div class="perm-search-bar">
+          <mat-icon>search</mat-icon>
+          <input
+            type="text"
+            [(ngModel)]="searchQuery"
+            placeholder="Search permissions or actions (e.g., CREATE, EXPORT, WEBHOOKS, EMAIL)…"
+            class="perm-search-input"
+          />
+          <button *ngIf="searchQuery" type="button" class="clear-search-btn" (click)="searchQuery = ''">
+            <mat-icon>close</mat-icon>
+          </button>
+        </div>
+
+        <!-- Permission groups -->
+        <div class="perm-groups">
+          <div *ngFor="let group of filteredGroups" class="perm-group">
+
+            <!-- Group header -->
+            <div class="perm-group__head">
+              <mat-icon class="perm-group__icon">{{ group.icon }}</mat-icon>
+              <div class="perm-group__head-info">
+                <span class="perm-group__title">{{ group.label }}</span>
+                <span *ngIf="group.area" class="perm-group__area-tag">{{ group.area }}</span>
+              </div>
+              <mat-slide-toggle
+                [checked]="allInGroup(group)"
+                [disabled]="selectedRole.isSystem"
+                (change)="toggleGroup(group)"
+                color="primary"
+              />
+            </div>
+
+            <!-- Individual permissions -->
+            <div *ngFor="let perm of group.perms" class="perm-row">
+              <div class="perm-row__text">
+                <div class="perm-row__label">{{ perm.label }}</div>
+                <div class="perm-row__desc">{{ perm.desc }}</div>
+              </div>
+              <mat-slide-toggle
+                [checked]="hasPermission(perm.key)"
+                [disabled]="selectedRole.isSystem"
+                (change)="togglePermission(perm.key)"
+                color="primary"
+              />
+            </div>
+
+          </div>
+
+          <div *ngIf="filteredGroups.length === 0" class="empty-perm-search">
+            <mat-icon>search_off</mat-icon>
+            <span>No matching permissions found for "{{ searchQuery }}"</span>
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </ng-container>
+</div>

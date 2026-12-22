@@ -1,0 +1,226 @@
+<div class="nc-page">
+
+  <!-- ── Header ── -->
+  <div class="nc-header">
+    <div class="nc-header__left">
+      <div>
+        <h1 class="nc-header__title">Notification Center</h1>
+        <p class="nc-header__sub">View and manage system alerts and notifications</p>
+      </div>
+    </div>
+    <div class="nc-header__actions">
+      <a routerLink="preferences" class="ff-btn ghost sm" matTooltip="Configure preferences">
+        <mat-icon>tune</mat-icon>
+        Preferences
+      </a>
+      <button class="ff-btn outline sm" [matMenuTriggerFor]="bulkMenu">
+        <mat-icon>more_horiz</mat-icon>
+      </button>
+      <mat-menu #bulkMenu="matMenu">
+        <button mat-menu-item (click)="markAllRead()" [disabled]="unreadCount === 0">
+          <mat-icon>done_all</mat-icon> Mark all read
+        </button>
+        <button mat-menu-item (click)="archiveAll()" [disabled]="notifications.length === 0">
+          <mat-icon>inventory_2</mat-icon> Archive all
+        </button>
+      </mat-menu>
+    </div>
+  </div>
+
+  <!-- ── Stats Overview Bar ── -->
+  <div class="nc-stats">
+    <div class="nc-stat-card" [class.nc-stat-card--active]="activeTab === 'ALL'" (click)="selectTab('ALL')">
+      <div class="nc-stat-card__icon"><mat-icon>notifications</mat-icon></div>
+      <div class="nc-stat-card__info">
+        <span class="nc-stat-card__val">{{ totalAlertsCount }}</span>
+        <span class="nc-stat-card__label">Total Alerts</span>
+      </div>
+    </div>
+
+    <div class="nc-stat-card" [class.nc-stat-card--active]="activeTab === 'UNREAD'" (click)="selectTab('UNREAD')">
+      <div class="nc-stat-card__icon nc-stat-card__icon--unread"><mat-icon>mark_email_unread</mat-icon></div>
+      <div class="nc-stat-card__info">
+        <span class="nc-stat-card__val">{{ unreadCount }}</span>
+        <span class="nc-stat-card__label">Unread</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Search & Filter Controls ── -->
+  <div class="nc-filter-bar">
+    <div class="nc-search-input">
+      <mat-icon>search</mat-icon>
+      <input
+        type="text"
+        [(ngModel)]="searchQuery"
+        placeholder="Filter by title, message, or event type..."
+      />
+      <button *ngIf="searchQuery" class="nc-search-clear" (click)="searchQuery = ''">
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+  </div>
+
+  <!-- ── Tabs Bar ── -->
+  <div class="nc-tabs">
+    <button
+      *ngFor="let tab of tabs"
+      class="nc-tab"
+      [class.nc-tab--active]="activeTab === tab.value"
+      (click)="selectTab(tab.value)"
+    >
+      {{ tab.label }}
+      <span *ngIf="tab.value === 'UNREAD' && unreadCount > 0" class="nc-tab__badge">
+        {{ unreadCount }}
+      </span>
+    </button>
+  </div>
+
+  <!-- ── Loading ── -->
+  <div *ngIf="loading && notifications.length === 0" class="nc-state">
+    <mat-spinner diameter="26" />
+  </div>
+
+  <!-- ── Empty State ── -->
+  <div *ngIf="!loading && filteredNotifications.length === 0" class="nc-state nc-empty">
+    <div class="nc-empty__icon">
+      <mat-icon>notifications_none</mat-icon>
+    </div>
+    <p class="nc-empty__title">
+      {{ searchQuery ? 'No matching notifications found' : (activeTab === 'UNREAD' ? "You're all caught up!" : 'No notifications') }}
+    </p>
+    <p class="nc-empty__sub">
+      {{ searchQuery ? 'Try adjusting your search criteria.' : (activeTab === 'UNREAD' ? 'No unread notifications right now.' : 'Nothing here yet.') }}
+    </p>
+  </div>
+
+  <!-- ── Notification list ── -->
+  <div class="nc-list" *ngIf="filteredNotifications.length > 0">
+
+    <div
+      *ngFor="let n of filteredNotifications; trackBy: trackById"
+      class="nc-item"
+      [class.nc-item--unread]="n.status === 'UNREAD' || n.isRead === false"
+      [class.nc-item--urgent]="n.priority === 'URGENT'"
+      [class.nc-item--expanded]="expandedId === n.id"
+      (click)="toggleExpand(n)"
+    >
+      <!-- Unread indicator dot -->
+      <div class="nc-item__unread-dot" *ngIf="n.status === 'UNREAD' || n.isRead === false"></div>
+
+      <!-- Avatar Icon -->
+      <div
+        class="nc-item__avatar"
+        [style.background]="(eventMeta[n.eventType]?.color || '#475569') + '18'"
+        [style.color]="eventMeta[n.eventType]?.color || '#475569'"
+      >
+        <ng-container *ngIf="n.sender && !n.sender.isSystem && n.sender.avatarUrl">
+          <img [src]="n.sender.avatarUrl" [alt]="n.sender.name" />
+        </ng-container>
+        <ng-container *ngIf="!n.sender || n.sender.isSystem || !n.sender.avatarUrl">
+          <mat-icon>{{ eventMeta[n.eventType]?.icon || 'notifications' }}</mat-icon>
+        </ng-container>
+      </div>
+
+      <!-- Content -->
+      <div class="nc-item__body">
+        <div class="nc-item__top-row">
+          <span class="nc-item__event-tag"
+            [style.background]="(eventMeta[n.eventType]?.color || '#475569') + '12'"
+            [style.color]="eventMeta[n.eventType]?.color || '#475569'">
+            {{ eventMeta[n.eventType]?.label || n.eventType }}
+          </span>
+          <span class="nc-item__time">{{ formatTime(n.createdAt) }}</span>
+        </div>
+
+        <p class="nc-item__title">{{ n.title }}</p>
+        <p class="nc-item__body-text">{{ n.body }}</p>
+
+        <!-- Priority indicator -->
+        <div
+          *ngIf="n.priority === 'HIGH' || n.priority === 'URGENT'"
+          class="nc-item__priority"
+          [class]="priorityMeta[n.priority]?.dotClass || 'pri--normal'"
+        >
+          <mat-icon>{{ n.priority === 'URGENT' ? 'warning' : 'flag' }}</mat-icon>
+          {{ priorityMeta[n.priority]?.label || n.priority }} priority
+        </div>
+
+        <!-- Expanded section -->
+        <div class="nc-item__expanded-body" *ngIf="expandedId === n.id">
+          <div
+            *ngIf="n.richBody"
+            class="nc-item__rich-body"
+            [innerHTML]="n.richBody"
+          ></div>
+
+          <div class="nc-item__meta-chips" *ngIf="n.metadata">
+            <span *ngFor="let kv of n.metadata | keyvalue" class="nc-meta-chip">
+              <span class="nc-meta-chip__key">{{ kv.key }}</span>
+              <span class="nc-meta-chip__val">{{ kv.value }}</span>
+            </span>
+          </div>
+
+          <div class="nc-item__actions" *ngIf="n.actions?.length" (click)="$event.stopPropagation()">
+            <ng-container *ngFor="let action of n.actions">
+              <a
+                [href]="action.url"
+                class="ff-btn sm"
+                [class.primary]="action.primary"
+                [class.outline]="!action.primary"
+              >
+                {{ action.label }}
+              </a>
+            </ng-container>
+          </div>
+        </div>
+      </div>
+
+      <!-- Item controls -->
+      <div class="nc-item__controls" (click)="$event.stopPropagation()">
+        <button
+          *ngIf="n.status === 'UNREAD' || n.isRead === false"
+          class="nc-ctrl-btn"
+          matTooltip="Mark read"
+          (click)="doMarkRead(n)"
+        >
+          <mat-icon>mark_email_read</mat-icon>
+        </button>
+        <button
+          *ngIf="n.status === 'ARCHIVED' || n.isArchived"
+          class="nc-ctrl-btn"
+          matTooltip="Unarchive"
+          (click)="unarchive(n, $event)"
+        >
+          <mat-icon>unarchive</mat-icon>
+        </button>
+        <button
+          *ngIf="n.status !== 'ARCHIVED' && !n.isArchived"
+          class="nc-ctrl-btn"
+          matTooltip="Archive"
+          (click)="archive(n, $event)"
+        >
+          <mat-icon>inventory_2</mat-icon>
+        </button>
+        <button
+          class="nc-ctrl-btn nc-ctrl-btn--danger"
+          matTooltip="Delete"
+          (click)="delete(n, $event)"
+        >
+          <mat-icon>delete_outline</mat-icon>
+        </button>
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- ── Load more Notifications ── -->
+  <div class="nc-load-more" *ngIf="hasMore && !loading">
+    <button class="ff-btn outline sm" (click)="loadMore()">
+      Load more
+      <span class="nc-remaining">{{ total - notifications.length }} remaining</span>
+    </button>
+  </div>
+
+</div>

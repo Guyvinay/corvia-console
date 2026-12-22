@@ -1,0 +1,35 @@
+<div class="callback-page">
+  <div class="callback-card">
+
+    <div class="spinner"></div>
+
+    <p class="callback-card__title">
+      {{ error ? 'Authentication failed' : steps[currentStep] }}
+    </p>
+
+    <p class="callback-card__sub" *ngIf="!error">
+      {{ subSteps[currentStep] }}
+    </p>
+
+    <!-- Progress indicator -->
+    <div class="progress" *ngIf="!error">
+      <div 
+        class="progress__bar"
+        [style.width.%]="(currentStep + 1) / steps.length * 100">
+      </div>
+    </div>
+
+    <p class="callback-card__error" *ngIf="error">
+      {{ error }}
+    </p>
+
+    <button
+      *ngIf="error"
+      class="ff-btn outline sm"
+      (click)="goToLogin()"
+    >
+      Back to login
+    </button>
+
+  </div>
+</div>

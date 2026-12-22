@@ -1,0 +1,102 @@
+<aside class="sidebar" [class.sidebar--collapsed]="isCollapsed" [class.sidebar--dragging]="isDragging">
+  <div class="sidebar__logo">
+    <div class="logo-mark" (click)="isCollapsed && toggleCollapse()" [matTooltip]="isCollapsed ? 'Expand Formix' : ''" matTooltipPosition="right">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+        <rect x="2" y="2" width="5" height="5" rx="1" fill="#818cf8"/>
+        <rect x="9" y="2" width="5" height="5" rx="1" fill="#c7d2fe"/>
+        <rect x="2" y="9" width="5" height="5" rx="1" fill="#c7d2fe"/>
+        <rect x="9" y="9" width="5" height="5" rx="1" fill="#818cf8"/>
+      </svg>
+    </div>
+    <span class="logo-name" *ngIf="!isCollapsed">Formix</span>
+    <button mat-icon-button class="sidebar__toggle-btn" (click)="toggleCollapse()" [matTooltip]="isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'" matTooltipPosition="right">
+      <mat-icon>{{ isCollapsed ? 'chevron_right' : 'chevron_left' }}</mat-icon>
+    </button>
+  </div>
+
+  <nav class="sidebar__nav">
+    <p class="sidebar__section-label" *ngIf="!isCollapsed">Workspace</p>
+
+    <a *ngFor="let item of navItems" class="sidebar__item"
+      [class.sidebar__item--disabled]="!item.enabled"
+      [routerLink]="item.route"
+      routerLinkActive="sidebar__item--active"
+      [routerLinkActiveOptions]="{ exact: !!item.exact }"
+      [matTooltip]="item.label + (item.tooltip ? ' - ' + item.tooltip : '')" matTooltipPosition="right">
+      <mat-icon>{{ item.icon }}</mat-icon>
+      <span class="sidebar__item-label" *ngIf="!isCollapsed">{{ item.label }}</span>
+    </a>
+
+    <!-- Messages with unread badge -->
+    <a class="sidebar__item" routerLink="/messages" routerLinkActive="sidebar__item--active"
+      [matTooltip]="'Messages' + (totalUnread > 0 ? ' (' + totalUnread + ' unread)' : '')" matTooltipPosition="right">
+      <mat-icon>chat_bubble_outline</mat-icon>
+      <span class="sidebar__item-label" *ngIf="!isCollapsed">Messages</span>
+      <span *ngIf="totalUnread > 0" class="sidebar__badge" [class.sidebar__badge--dot]="isCollapsed">
+        {{ isCollapsed ? '' : (totalUnread > 99 ? '99+' : totalUnread) }}
+      </span>
+    </a>
+
+    <!-- More Nav Items Ellipsis Trigger -->
+    <button *ngIf="moreNavItems.length > 0" class="sidebar__item sidebar__item--button"
+      [class.sidebar__item--active]="isMoreActive()"
+      [matMenuTriggerFor]="moreMenu"
+      [matTooltip]="'More Workspace Tools'" matTooltipPosition="right">
+      <mat-icon>more_horiz</mat-icon>
+      <span class="sidebar__item-label" *ngIf="!isCollapsed">More</span>
+    </button>
+  </nav>
+
+  <div class="sidebar__spacer"></div>
+
+  <nav class="sidebar__nav">
+    <!-- Notifications Nav Item -->
+    <a class="sidebar__item" routerLink="/notifications" routerLinkActive="sidebar__item--active"
+      [matTooltip]="'Notifications' + (notifUnreadCount > 0 ? ' (' + notifUnreadCount + ' unread)' : '')"
+      matTooltipPosition="right">
+      <mat-icon>notifications_none</mat-icon>
+      <span class="sidebar__item-label" *ngIf="!isCollapsed">Notifications</span>
+      <span *ngIf="notifUnreadCount > 0" class="sidebar__badge" [class.sidebar__badge--dot]="isCollapsed">
+        {{ isCollapsed ? '' : (notifUnreadCount > 99 ? '99+' : notifUnreadCount) }}
+      </span>
+    </a>
+
+    <a *ngFor="let item of bottomItems" class="sidebar__item"
+      [routerLink]="item.route" routerLinkActive="sidebar__item--active"
+      [matTooltip]="item.label" matTooltipPosition="right">
+      <mat-icon>{{ item.icon }}</mat-icon>
+      <span class="sidebar__item-label" *ngIf="!isCollapsed">{{ item.label }}</span>
+    </a>
+  </nav>
+
+  <div class="sidebar__user" *ngIf="authService.currentUser as user"
+    [matTooltip]="isCollapsed ? user.name + ' (' + (user.role | titlecase) + ')' : ''" matTooltipPosition="right">
+    <div class="user-avatar" [matMenuTriggerFor]="userMenu">{{ authService.userInitials }}</div>
+    <div class="user-info" *ngIf="!isCollapsed">
+      <span class="user-name">{{ user.name }}</span>
+      <span class="user-role">{{ user.role | titlecase }}</span>
+    </div>
+    <button *ngIf="!isCollapsed" mat-icon-button class="user-menu-btn" [matMenuTriggerFor]="userMenu">
+      <mat-icon>more_horiz</mat-icon>
+    </button>
+  </div>
+
+  <!-- Resizer handle bar -->
+  <div class="sidebar__resizer" (mousedown)="onResizeStart($event)" (dblclick)="resetWidth($event)" [matTooltip]="'Drag to resize width (Double-click to reset)'" matTooltipPosition="right"></div>
+</aside>
+
+<!-- More Workspace Tools Menu -->
+<mat-menu #moreMenu="matMenu" xPosition="after" class="sidebar-more-menu">
+  <a mat-menu-item *ngFor="let item of moreNavItems" [routerLink]="item.route" routerLinkActive="menu-item-active" [matTooltip]="item.tooltip" matTooltipPosition="right">
+    <mat-icon>{{ item.icon }}</mat-icon>
+    <span>{{ item.label }}</span>
+  </a>
+</mat-menu>
+
+<mat-menu #userMenu="matMenu" xPosition="after">
+  <button mat-menu-item><mat-icon>person_outline</mat-icon>Profile</button>
+  <mat-divider />
+  <button mat-menu-item (click)="logout()"><mat-icon>logout</mat-icon>Sign out</button>
+</mat-menu>
+
+

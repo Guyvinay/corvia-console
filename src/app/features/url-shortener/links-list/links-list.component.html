@@ -1,0 +1,291 @@
+<div class="links-page">
+
+  <!-- ── Topbar ── -->
+  <div class="page-topbar">
+    <div class="page-topbar__left">
+      <h1 class="page-title">URL Shortener</h1>
+    </div>
+    <div class="page-topbar__right">
+      <div class="search-box">
+        <mat-icon class="search-box__icon">search</mat-icon>
+        <input class="search-box__input" placeholder="Search links…" [formControl]="searchControl" />
+      </div>
+      <button class="ff-btn outline" (click)="exportCsv()" matTooltip="Export links to CSV">
+        <mat-icon>download</mat-icon>
+        Export CSV
+      </button>
+      <button class="ff-btn outline" (click)="openCreateBioPage()" matTooltip="Create Link-in-Bio Landing Page">
+        <mat-icon>stars</mat-icon>
+        New Bio Page
+      </button>
+      <button class="ff-btn primary" (click)="openCreate()">
+        <mat-icon>add</mat-icon>
+        New link
+      </button>
+    </div>
+  </div>
+
+  <div class="links-body">
+
+    <!-- Tab Switcher Bar -->
+    <div style="display: flex; gap: 8px; border-bottom: 2px solid #e5e7eb; margin-bottom: 24px; width: 100%;">
+      <button
+        type="button"
+        (click)="switchTab('links')"
+        style="padding: 10px 18px; font-weight: 600; font-size: 14px; background: transparent; border: none; cursor: pointer; border-bottom: 3px solid transparent; display: flex; align-items: center; gap: 6px;"
+        [style.border-bottom-color]="activeTab === 'links' ? '#4f46e5' : 'transparent'"
+        [style.color]="activeTab === 'links' ? '#4f46e5' : '#6b7280'"
+      >
+        <mat-icon style="font-size: 18px; width: 18px; height: 18px;">link</mat-icon>
+        Short Links
+      </button>
+      <button
+        type="button"
+        (click)="switchTab('bioPages')"
+        style="padding: 10px 18px; font-weight: 600; font-size: 14px; background: transparent; border: none; cursor: pointer; border-bottom: 3px solid transparent; display: flex; align-items: center; gap: 6px;"
+        [style.border-bottom-color]="activeTab === 'bioPages' ? '#4f46e5' : 'transparent'"
+        [style.color]="activeTab === 'bioPages' ? '#4f46e5' : '#6b7280'"
+      >
+        <mat-icon style="font-size: 18px; width: 18px; height: 18px;">stars</mat-icon>
+        Bio Landing Pages
+        <span style="background: #e0e7ff; color: #4338ca; border-radius: 9999px; padding: 2px 8px; font-size: 11px; margin-left: 4px;">{{ bioPages.length }}</span>
+      </button>
+    </div>
+
+    <!-- Short Links Tab Content -->
+    <div *ngIf="activeTab === 'links'">
+      <!-- ── Stats ── -->
+      <div class="stats-row" *ngIf="stats">
+        <div class="stat-card">
+          <span class="stat-card__label">Total links</span>
+          <span class="stat-card__value">{{ stats.totalLinks | number }}</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-card__label">Total clicks</span>
+          <span class="stat-card__value">{{ stats.totalClicks | number }}</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-card__label">Active links</span>
+          <span class="stat-card__value">{{ stats.activeLinks | number }}</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-card__label">Avg. clicks / link</span>
+          <span class="stat-card__value">{{ stats.avgClicksPerLink | number:'1.0-0' }}</span>
+        </div>
+      </div>
+
+      <!-- ── Filter row ── -->
+      <div class="filter-row">
+        <span class="filter-row__label">
+          {{ loading ? '' : (totalElements | number) + ' link' + (totalElements === 1 ? '' : 's') }}
+        </span>
+        <div class="filter-chips">
+          <button
+            *ngFor="let f of filters"
+            class="filter-chip"
+            [class.filter-chip--active]="activeFilter === f.key"
+            (click)="setFilter(f.key)"
+          >{{ f.label }}</button>
+        </div>
+      </div>
+
+      <!-- ── Table Container ── -->
+      <div class="table-container">
+        <div *ngIf="loading" class="state-center">
+          <mat-spinner diameter="28" />
+        </div>
+        <div *ngIf="!loading && error" class="state-center">
+          <mat-icon class="err-icon">error_outline</mat-icon>
+          <p>{{ error }}</p>
+          <button class="ff-btn outline sm" (click)="loadLinks()">Retry</button>
+        </div>
+        <div *ngIf="!loading && !error && links.length === 0" class="state-center">
+          <mat-icon class="empty-icon">link_off</mat-icon>
+          <p>No links found.</p>
+          <button class="ff-btn primary sm" (click)="openCreate()">Create link</button>
+        </div>
+
+        <table class="ff-table" *ngIf="!loading && !error && links.length > 0">
+          <thead>
+            <tr>
+              <th class="th">Short URL</th>
+              <th class="th">Tag</th>
+              <th class="th th--right">Clicks</th>
+              <th class="th">Status</th>
+              <th class="th">Created</th>
+              <th class="th th--right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let link of links" class="table-row" (click)="openDetail(link)">
+              <td class="td">
+                <div class="url-cell">
+                  <div class="url-cell__short">
+                    {{ link.shortUrl }}
+                    <mat-icon *ngIf="link.isPasswordProtected" style="font-size: 14px; width: 14px; height: 14px; color: #d97706; margin-left: 4px;" matTooltip="Passcode Protected">lock</mat-icon>
+                    <button
+                      class="copy-btn"
+                      (click)="copyShortUrl(link, $event)"
+                      matTooltip="Copy link"
+                    >
+                      <mat-icon>content_copy</mat-icon>
+                    </button>
+                  </div>
+                  <div class="url-cell__original" [title]="link.originalUrl">
+                    {{ link.originalUrl }}
+                  </div>
+                </div>
+              </td>
+              <td class="td">
+                <span *ngIf="link.tag" class="link-tag">{{ link.tag }}</span>
+                <span *ngIf="!link.tag" class="dim-dash">—</span>
+              </td>
+              <td class="td td--right font-medium">
+                {{ link.totalClicks | number }}
+              </td>
+              <td class="td">
+                <span class="status-badge" [ngClass]="statusClass(link.status)">
+                  {{ link.status | titlecase }}
+                </span>
+              </td>
+              <td class="td dim-text">
+                {{ link.createdAt | date:'mediumDate' }}
+              </td>
+              <td class="td td--right" (click)="$event.stopPropagation()">
+                <div class="row-actions">
+                  <button
+                    class="row-btn"
+                    (click)="openCreate(link); $event.stopPropagation()"
+                    matTooltip="Edit"
+                  >
+                    <mat-icon>edit</mat-icon>
+                  </button>
+                  <button type="button" class="row-btn" [matMenuTriggerFor]="rowMenu" matTooltip="More options">
+                    <mat-icon>more_horiz</mat-icon>
+                  </button>
+                  <mat-menu #rowMenu="matMenu">
+                    <button mat-menu-item (click)="openDetail(link)">
+                      <mat-icon>bar_chart</mat-icon> Analytics
+                    </button>
+                    <a mat-menu-item [href]="getQrCodeUrl(link)" target="_blank">
+                      <mat-icon>qr_code_2</mat-icon> QR Code
+                    </a>
+                    <button
+                      mat-menu-item
+                      (click)="toggleStatus(link, $event)"
+                      [disabled]="link.status === 'EXPIRED'"
+                    >
+                      <mat-icon>{{ link.status === 'ACTIVE' ? 'pause' : 'play_arrow' }}</mat-icon>
+                      {{ link.status === 'ACTIVE' ? 'Pause' : 'Resume' }}
+                    </button>
+                    <mat-divider />
+                    <button mat-menu-item (click)="deleteLink(link, $event)" class="menu-danger">
+                      <mat-icon>delete_outline</mat-icon> Delete
+                    </button>
+                  </mat-menu>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination -->
+      <div *ngIf="!loading && totalElements > pageSize" class="pagination">
+        <span class="pagination__info">{{ startRow }}–{{ endRow }} of {{ totalElements | number }}</span>
+        <div class="pagination__btns">
+          <button class="page-btn" (click)="prevPage()" [disabled]="page === 0">
+            <mat-icon>chevron_left</mat-icon>
+          </button>
+          <span class="page-num">{{ page + 1 }} / {{ totalPages }}</span>
+          <button class="page-btn" (click)="nextPage()" [disabled]="page >= totalPages - 1">
+            <mat-icon>chevron_right</mat-icon>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Bio Pages Table Tab ── -->
+    <div *ngIf="activeTab === 'bioPages'">
+      <div class="filter-row">
+        <span class="filter-row__label">
+          {{ bioPages.length }} Bio Landing Page{{ bioPages.length === 1 ? '' : 's' }}
+        </span>
+        <button class="ff-btn primary sm" (click)="openCreateBioPage()">
+          <mat-icon>add</mat-icon> New Bio Page
+        </button>
+      </div>
+
+      <div class="table-container">
+        <div *ngIf="loadingBio" class="state-center">
+          <mat-spinner diameter="28" />
+        </div>
+        <div *ngIf="!loadingBio && bioPages.length === 0" class="state-center">
+          <mat-icon class="empty-icon">stars</mat-icon>
+          <p>No Bio Landing Pages created yet.</p>
+          <button class="ff-btn primary sm" (click)="openCreateBioPage()">Create your first Bio Page</button>
+        </div>
+
+        <table class="ff-table" *ngIf="!loadingBio && bioPages.length > 0">
+          <thead>
+            <tr>
+              <th class="th">Profile & Slug</th>
+              <th class="th">Public URL</th>
+              <th class="th">Theme</th>
+              <th class="th th--right">Views</th>
+              <th class="th">Created</th>
+              <th class="th th--right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let page of bioPages" class="table-row">
+              <td class="td">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                  <img *ngIf="page.avatarUrl" [src]="page.avatarUrl" style="width: 36px; height: 36px; border-radius: 50%; object-fit: cover;" />
+                  <div *ngIf="!page.avatarUrl" style="width: 36px; height: 36px; border-radius: 50%; background: #6366f1; color: white; display: flex; align-items: center; justify-content: center; font-weight: 700;">
+                    {{ page.profileName.substring(0,1).toUpperCase() }}
+                  </div>
+                  <div>
+                    <div style="font-weight: 600; color: #111827;">{{ page.profileName }}</div>
+                    <div style="font-size: 12px; color: #6b7280;">/bio/{{ page.slug }}</div>
+                  </div>
+                </div>
+              </td>
+              <td class="td">
+                <div style="display: flex; align-items: center; gap: 4px;">
+                  <span style="font-family: monospace; font-size: 12px; color: #4338ca;">{{ page.bioUrl }}</span>
+                  <button class="copy-btn" (click)="copyBioUrl(page, $event)" matTooltip="Copy Bio URL">
+                    <mat-icon>content_copy</mat-icon>
+                  </button>
+                </div>
+              </td>
+              <td class="td">
+                <span class="link-tag">{{ page.theme || 'PURPLE' }}</span>
+              </td>
+              <td class="td td--right font-medium">
+                {{ page.views | number }}
+              </td>
+              <td class="td dim-text">
+                {{ page.createdAt | date:'mediumDate' }}
+              </td>
+              <td class="td td--right" (click)="$event.stopPropagation()">
+                <div class="row-actions">
+                  <a class="row-btn" [href]="page.bioUrl" target="_blank" rel="noopener" matTooltip="Open Live Page">
+                    <mat-icon>open_in_new</mat-icon>
+                  </a>
+                  <button class="row-btn" (click)="openEditBioPage(page, $event)" matTooltip="Edit">
+                    <mat-icon>edit</mat-icon>
+                  </button>
+                  <button class="row-btn" (click)="deleteBioPage(page, $event)" matTooltip="Delete">
+                    <mat-icon style="color: #dc2626;">delete_outline</mat-icon>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
