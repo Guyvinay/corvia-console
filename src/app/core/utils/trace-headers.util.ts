@@ -10,7 +10,7 @@ function randomHex(byteLength: number): string {
 
 /**
  * Generates W3C Trace Context headers (traceparent + X-Trace-Id) per outbound request
- * so logs across all Formix microservices and downstream MCP/gRPC/RabbitMQ hops correlate.
+ * so logs across all Corvia microservices and downstream MCP/gRPC/RabbitMQ hops correlate.
  */
 export function createTraceHeaders(): Record<string, string> {
   const traceId = randomHex(16); // 32-hex W3C trace_id

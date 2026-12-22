@@ -4,8 +4,6 @@ import { createTraceHeaders } from '../utils/trace-headers.util';
 
 const INTERNAL_BASES = [
   environment.authUrl,
-  environment.formUrl,
-  environment.recordsUrl,
   environment.emailUrl,
   environment.aiUrl,
   environment.linksUrl,

@@ -77,7 +77,7 @@ export class ThemeSettingsComponent implements OnInit, OnDestroy {
 
   loadCustomThemesFromStorage(): void {
     try {
-      const stored = localStorage.getItem('formix_custom_saved_themes');
+      const stored = localStorage.getItem('corvia_custom_saved_themes');
       if (stored) {
         this.customSavedThemes = JSON.parse(stored);
       }
@@ -88,7 +88,7 @@ export class ThemeSettingsComponent implements OnInit, OnDestroy {
 
   saveCustomThemesToStorage(): void {
     try {
-      localStorage.setItem('formix_custom_saved_themes', JSON.stringify(this.customSavedThemes));
+      localStorage.setItem('corvia_custom_saved_themes', JSON.stringify(this.customSavedThemes));
     } catch (e) {}
   }
 

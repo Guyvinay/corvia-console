@@ -99,12 +99,12 @@ export class SidebarComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     // Restore sidebar state from localStorage
-    const savedCollapsed = localStorage.getItem('formix_sidebar_collapsed');
+    const savedCollapsed = localStorage.getItem('corvia_sidebar_collapsed');
     if (savedCollapsed !== null) {
       this.isCollapsed = savedCollapsed === 'true';
     }
 
-    const savedWidth = localStorage.getItem('formix_sidebar_width');
+    const savedWidth = localStorage.getItem('corvia_sidebar_width');
     if (savedWidth !== null) {
       const parsed = parseInt(savedWidth, 10);
       if (!isNaN(parsed) && parsed >= this.MIN_WIDTH && parsed <= this.MAX_WIDTH) {
@@ -147,7 +147,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
 
   toggleCollapse(): void {
     this.isCollapsed = !this.isCollapsed;
-    localStorage.setItem('formix_sidebar_collapsed', String(this.isCollapsed));
+    localStorage.setItem('corvia_sidebar_collapsed', String(this.isCollapsed));
     this.applyWidthToCss();
   }
 
@@ -182,17 +182,17 @@ export class SidebarComponent implements OnInit, OnDestroy {
     if (newWidth < this.SNAP_THRESHOLD) {
       if (!this.isCollapsed) {
         this.isCollapsed = true;
-        localStorage.setItem('formix_sidebar_collapsed', 'true');
+        localStorage.setItem('corvia_sidebar_collapsed', 'true');
       }
     } else {
       if (this.isCollapsed) {
         this.isCollapsed = false;
-        localStorage.setItem('formix_sidebar_collapsed', 'false');
+        localStorage.setItem('corvia_sidebar_collapsed', 'false');
       }
       if (newWidth < this.MIN_WIDTH) newWidth = this.MIN_WIDTH;
       if (newWidth > this.MAX_WIDTH) newWidth = this.MAX_WIDTH;
       this.sidebarWidth = newWidth;
-      localStorage.setItem('formix_sidebar_width', String(this.sidebarWidth));
+      localStorage.setItem('corvia_sidebar_width', String(this.sidebarWidth));
     }
     this.applyWidthToCss();
   }
@@ -205,8 +205,8 @@ export class SidebarComponent implements OnInit, OnDestroy {
     event.preventDefault();
     this.isCollapsed = false;
     this.sidebarWidth = this.DEFAULT_WIDTH;
-    localStorage.setItem('formix_sidebar_collapsed', 'false');
-    localStorage.setItem('formix_sidebar_width', String(this.sidebarWidth));
+    localStorage.setItem('corvia_sidebar_collapsed', 'false');
+    localStorage.setItem('corvia_sidebar_width', String(this.sidebarWidth));
     this.applyWidthToCss();
   }
 

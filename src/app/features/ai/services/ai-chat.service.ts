@@ -72,7 +72,7 @@ export class AiChatService implements OnDestroy {
   selectModel(model: AiModelOption): void {
     this._selectedModel$.next(model);
     try {
-      localStorage.setItem('formix_ai_selected_model', model.id);
+      localStorage.setItem('corvia_ai_selected_model', model.id);
     } catch { /* ignore */ }
   }
 
@@ -80,7 +80,7 @@ export class AiChatService implements OnDestroy {
     this.aiService.getAvailableModels().subscribe({
       next: models => {
         this._availableModels$.next(models);
-        const savedModelId = localStorage.getItem('formix_ai_selected_model');
+        const savedModelId = localStorage.getItem('corvia_ai_selected_model');
         const matched = models.find(m => m.id === savedModelId);
         if (matched) {
           this._selectedModel$.next(matched);

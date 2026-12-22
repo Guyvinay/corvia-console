@@ -4,19 +4,17 @@
   <div class="login-brand">
     <div class="brand-content">
       <div class="brand-logo">
-        <svg width="28" height="28" viewBox="0 0 16 16" fill="none">
-          <rect x="2" y="2" width="5" height="5" rx="1" fill="#818cf8" />
-          <rect x="9" y="2" width="5" height="5" rx="1" fill="#c7d2fe" />
-          <rect x="2" y="9" width="5" height="5" rx="1" fill="#c7d2fe" />
-          <rect x="9" y="9" width="5" height="5" rx="1" fill="#818cf8" />
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none">
+          <path d="M16.5 7.5A6.5 6.5 0 1 0 16.5 16.5" stroke="#c7d2fe" stroke-width="2.6" stroke-linecap="round"/>
+          <circle cx="12" cy="12" r="2.4" fill="#818cf8"/>
+          <circle cx="18.2" cy="12" r="1.6" fill="#818cf8"/>
         </svg>
-        <span class="brand-logo__name">Formix</span>
+        <span class="brand-logo__name">Corvia</span>
       </div>
 
       <div class="brand-headline">
-        <h1>Build forms.<br />Collect records.<br />Move fast.</h1>
-        <p>A dynamic form platform built for modern teams — create fields, build forms, and let the schema handle
-          itself.</p>
+        <h1>Connect agents.<br />Query knowledge.<br />Ship faster.</h1>
+        <p>An enterprise AI agent &amp; MCP platform — plug autonomous agents into your microservices, ground answers with Hybrid RAG, and stay in multi-tenant control.</p>
       </div>
 
       <div class="brand-features">
@@ -284,7 +282,7 @@
 
           <div class="field-group" style="margin-top:4px;">
             <label class="field-label">Tell us about your use case</label>
-            <textarea class="field-input field-textarea" formControlName="description" rows="2" placeholder="How will you use Formix? What's your expected usage?"></textarea>
+            <textarea class="field-input field-textarea" formControlName="description" rows="2" placeholder="How will you use Corvia? What's your expected usage?"></textarea>
           </div>
 
           <button class="submit-btn submit-btn--tenant" type="submit" [disabled]="tenantForm.invalid || tenantForm.pending || requestingTenant">

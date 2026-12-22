@@ -70,12 +70,12 @@ export class SettingsShellComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    const savedCollapsed = localStorage.getItem('formix_settings_nav_collapsed');
+    const savedCollapsed = localStorage.getItem('corvia_settings_nav_collapsed');
     if (savedCollapsed !== null) {
       this.isCollapsed = savedCollapsed === 'true';
     }
 
-    const savedWidth = localStorage.getItem('formix_settings_nav_width');
+    const savedWidth = localStorage.getItem('corvia_settings_nav_width');
     if (savedWidth !== null) {
       const w = parseInt(savedWidth, 10);
       if (!isNaN(w) && w >= this.MIN_WIDTH && w <= this.MAX_WIDTH) {
@@ -88,7 +88,7 @@ export class SettingsShellComponent implements OnInit {
 
   toggleCollapse(): void {
     this.isCollapsed = !this.isCollapsed;
-    localStorage.setItem('formix_settings_nav_collapsed', String(this.isCollapsed));
+    localStorage.setItem('corvia_settings_nav_collapsed', String(this.isCollapsed));
   }
 
   onResizeStart(event: MouseEvent): void {
@@ -106,7 +106,7 @@ export class SettingsShellComponent implements OnInit {
 
       if (newWidth < 120) {
         this.isCollapsed = true;
-        localStorage.setItem('formix_settings_nav_collapsed', 'true');
+        localStorage.setItem('corvia_settings_nav_collapsed', 'true');
         onMouseUp();
         return;
       }
@@ -118,7 +118,7 @@ export class SettingsShellComponent implements OnInit {
     const onMouseUp = () => {
       if (!this.isResizing) return;
       this.isResizing = false;
-      localStorage.setItem('formix_settings_nav_width', String(this.navWidth));
+      localStorage.setItem('corvia_settings_nav_width', String(this.navWidth));
       window.removeEventListener('mousemove', onMouseMove);
       window.removeEventListener('mouseup', onMouseUp);
     };
@@ -131,8 +131,8 @@ export class SettingsShellComponent implements OnInit {
     event.preventDefault();
     this.navWidth = this.DEFAULT_WIDTH;
     this.isCollapsed = false;
-    localStorage.setItem('formix_settings_nav_width', String(this.DEFAULT_WIDTH));
-    localStorage.setItem('formix_settings_nav_collapsed', 'false');
+    localStorage.setItem('corvia_settings_nav_width', String(this.DEFAULT_WIDTH));
+    localStorage.setItem('corvia_settings_nav_collapsed', 'false');
   }
 
   goBack(): void { this.router.navigate(['/home']); }

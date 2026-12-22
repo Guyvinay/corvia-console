@@ -86,7 +86,7 @@ export class ThemeService implements OnDestroy {
 
   /**
    * Applies theme config to :root CSS custom properties.
-   * All Formix components use var(--ff-*) so this cascades everywhere.
+   * All Corvia components use var(--ff-*) so this cascades everywhere.
    */
   applyTheme(config: Partial<ThemeConfig>): void {
     const root = document.documentElement;

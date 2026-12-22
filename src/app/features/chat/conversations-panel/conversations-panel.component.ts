@@ -56,7 +56,7 @@ export class ConversationsPanelComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
-    const saved = localStorage.getItem("formix_chat_nav_collapsed");
+    const saved = localStorage.getItem("corvia_chat_nav_collapsed");
     if (saved !== null) {
       this.isCollapsed = saved === "true";
     }
@@ -97,7 +97,7 @@ export class ConversationsPanelComponent implements OnInit, OnDestroy {
 
   toggleCollapse(): void {
     this.isCollapsed = !this.isCollapsed;
-    localStorage.setItem("formix_chat_nav_collapsed", String(this.isCollapsed));
+    localStorage.setItem("corvia_chat_nav_collapsed", String(this.isCollapsed));
   }
 
   ngOnDestroy(): void {

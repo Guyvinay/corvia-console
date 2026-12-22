@@ -3,7 +3,7 @@
   "version": 1,
   "newProjectRoot": "projects",
   "projects": {
-    "formix-ui": {
+    "corvia-console": {
       "projectType": "application",
       "schematics": {
         "@schematics/angular:component": {
@@ -18,7 +18,7 @@
         "build": {
           "builder": "@angular/build:application",
           "options": {
-            "outputPath": "dist/formix-ui",
+            "outputPath": "dist/corvia-console",
             "index": "src/index.html",
             "browser": "src/main.ts",
             "polyfills": ["zone.js"],
@@ -54,8 +54,8 @@
         "serve": {
           "builder": "@angular/build:dev-server",
           "configurations": {
-            "production": { "buildTarget": "formix-ui:build:production" },
-            "development": { "buildTarget": "formix-ui:build:development" }
+            "production": { "buildTarget": "corvia-console:build:production" },
+            "development": { "buildTarget": "corvia-console:build:development" }
           },
           "defaultConfiguration": "development"
         }

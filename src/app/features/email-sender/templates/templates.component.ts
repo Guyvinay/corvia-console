@@ -85,7 +85,7 @@ export class TemplatesComponent implements OnInit {
     contactEmail:     'john@acme.corp',
     adminPassword:    'P@ssw0rd123!',
     comments:         'All requirements met.',
-    resetLink:        'https://app.formix.io/reset-password?token=xyz123',
+    resetLink:        'https://app.corvia.io/reset-password?token=xyz123',
     token:            'xyz123',
     plan:             'Standard',
     website:          'https://acme.corp',
@@ -101,12 +101,12 @@ export class TemplatesComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    const savedCollapsed = localStorage.getItem('formix_email_templates_collapsed');
+    const savedCollapsed = localStorage.getItem('corvia_email_templates_collapsed');
     if (savedCollapsed !== null) {
       this.isCollapsed = savedCollapsed === 'true';
     }
 
-    const savedWidth = localStorage.getItem('formix_email_templates_width');
+    const savedWidth = localStorage.getItem('corvia_email_templates_width');
     if (savedWidth !== null) {
       const w = parseInt(savedWidth, 10);
       if (!isNaN(w) && w >= this.MIN_WIDTH && w <= this.MAX_WIDTH) {
@@ -120,7 +120,7 @@ export class TemplatesComponent implements OnInit {
 
   toggleCollapse(): void {
     this.isCollapsed = !this.isCollapsed;
-    localStorage.setItem('formix_email_templates_collapsed', String(this.isCollapsed));
+    localStorage.setItem('corvia_email_templates_collapsed', String(this.isCollapsed));
   }
 
   onResizeStart(event: MouseEvent): void {
@@ -138,7 +138,7 @@ export class TemplatesComponent implements OnInit {
 
       if (newWidth < 130) {
         this.isCollapsed = true;
-        localStorage.setItem('formix_email_templates_collapsed', 'true');
+        localStorage.setItem('corvia_email_templates_collapsed', 'true');
         onMouseUp();
         return;
       }
@@ -150,7 +150,7 @@ export class TemplatesComponent implements OnInit {
     const onMouseUp = () => {
       if (!this.isResizing) return;
       this.isResizing = false;
-      localStorage.setItem('formix_email_templates_width', String(this.listWidth));
+      localStorage.setItem('corvia_email_templates_width', String(this.listWidth));
       window.removeEventListener('mousemove', onMouseMove);
       window.removeEventListener('mouseup', onMouseUp);
     };
@@ -163,8 +163,8 @@ export class TemplatesComponent implements OnInit {
     event.preventDefault();
     this.listWidth = this.DEFAULT_WIDTH;
     this.isCollapsed = false;
-    localStorage.setItem('formix_email_templates_width', String(this.DEFAULT_WIDTH));
-    localStorage.setItem('formix_email_templates_collapsed', 'false');
+    localStorage.setItem('corvia_email_templates_width', String(this.DEFAULT_WIDTH));
+    localStorage.setItem('corvia_email_templates_collapsed', 'false');
   }
 
   private buildForm(t?: EmailTemplate): void {

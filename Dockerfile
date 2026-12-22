@@ -23,7 +23,7 @@ RUN rm /etc/nginx/conf.d/default.conf
 COPY nginx.conf /etc/nginx/conf.d/
 
 # Copy Angular build output (browser folder) to Nginx html folder
-COPY --from=build /app/dist/formix-ui/browser /usr/share/nginx/html
+COPY --from=build /app/dist/corvia-console/browser /usr/share/nginx/html
 
 # Expose port 80
 EXPOSE 80
@@ -32,5 +32,5 @@ EXPOSE 80
 CMD ["nginx", "-g", "daemon off;"]
 
 
-# docker build -t formix-ui:latest .
-# docker run -p 8080:80 formix-ui:latest
+# docker build -t corvia-console:latest .
+# docker run -p 8080:80 corvia-console:latest

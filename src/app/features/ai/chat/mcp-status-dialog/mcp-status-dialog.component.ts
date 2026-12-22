@@ -242,7 +242,7 @@ export interface ResourceInspectState {
                     type="button"
                     class="tool-use-btn"
                     (click)="useTool(tool, server.name, $event)"
-                    matTooltip="Test this tool in Formix AI chat"
+                    matTooltip="Test this tool in Corvia AI chat"
                   >
                     <mat-icon>send</mat-icon>
                     <span>Prompt</span>
@@ -321,7 +321,7 @@ export interface ResourceInspectState {
                         type="button"
                         class="tool-use-btn"
                         (click)="askAiAboutResource(entry.serverName, res, $event)"
-                        title="Ask Formix AI to analyze this live resource"
+                        title="Ask Corvia AI to analyze this live resource"
                       >
                         <mat-icon>psychology</mat-icon>
                         <span>Ask AI</span>

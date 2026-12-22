@@ -41,7 +41,7 @@ export class AiShellComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
-    const saved = localStorage.getItem('formix_ai_nav_collapsed');
+    const saved = localStorage.getItem('corvia_ai_nav_collapsed');
     if (saved !== null) {
       this.isCollapsed = saved === 'true';
     }
@@ -69,7 +69,7 @@ export class AiShellComponent implements OnInit, OnDestroy {
 
   toggleCollapse(): void {
     this.isCollapsed = !this.isCollapsed;
-    localStorage.setItem('formix_ai_nav_collapsed', String(this.isCollapsed));
+    localStorage.setItem('corvia_ai_nav_collapsed', String(this.isCollapsed));
   }
 
   ngOnDestroy(): void {
