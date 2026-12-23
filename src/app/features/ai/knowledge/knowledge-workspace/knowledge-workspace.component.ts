@@ -43,6 +43,7 @@ export class KnowledgeWorkspaceComponent implements OnInit, OnDestroy, AfterView
   @ViewChild('messageList') messageList?: ElementRef<HTMLDivElement>;
 
   activeTab: 'ask' | 'library' = 'ask';
+  libraryOnly = false;
 
   // Data
   collections: KbCollection[] = [];
@@ -81,9 +82,18 @@ export class KnowledgeWorkspaceComponent implements OnInit, OnDestroy, AfterView
   ) {}
 
   ngOnInit(): void {
-    this.chatService.setMode('KNOWLEDGE_QA');
+    this.libraryOnly = !!this.route.snapshot.data['libraryOnly'];
+    if (this.libraryOnly) {
+      this.activeTab = 'library';
+    } else {
+      this.chatService.setMode('KNOWLEDGE_QA');
+    }
 
     this.route.paramMap.pipe(takeUntil(this.destroy$)).subscribe(params => {
+      if (this.libraryOnly) {
+        this.activeTab = 'library';
+        return;
+      }
       const convId = params.get('conversationId');
       if (convId) {
         this.activeTab = 'ask';

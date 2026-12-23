@@ -159,7 +159,7 @@ export class AgentEditorComponent implements OnInit {
       error: () => {
         this.loading = false;
         this.snackBar.open('Agent not found', 'Close', { duration: 3000 });
-        this.router.navigate(['/settings/agents']);
+        this.router.navigate(['/settings/ai/agents']);
       },
     });
   }
@@ -261,7 +261,7 @@ export class AgentEditorComponent implements OnInit {
           this.isNew = false;
           this.applyAgent(created);
           this.snackBar.open('Agent created! Now generate an API key in Embed & API Keys.', 'OK', { duration: 3500 });
-          this.router.navigate(['/settings/agents', created.id], { queryParams: { tab: 'embed' } });
+          this.router.navigate(['/settings/ai/agents', created.id], { queryParams: { tab: 'embed' } });
           this.activeTab = 'embed';
           this.loadKeys(created.id);
         },

@@ -4,7 +4,7 @@
   <header class="kb-header">
     <div class="kb-header__left">
       <div class="kb-tabs">
-        <button class="kb-tab" [class.kb-tab--active]="activeTab === 'ask'" (click)="activeTab = 'ask'">
+        <button *ngIf="!libraryOnly" class="kb-tab" [class.kb-tab--active]="activeTab === 'ask'" (click)="activeTab = 'ask'">
           <mat-icon>forum</mat-icon>
           <span>Ask Knowledge</span>
         </button>

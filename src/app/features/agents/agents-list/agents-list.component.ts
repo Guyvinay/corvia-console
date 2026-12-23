@@ -53,11 +53,11 @@ export class AgentsListComponent implements OnInit {
   }
 
   createNew(): void {
-    this.router.navigate(['/settings/agents/new']);
+    this.router.navigate(['/settings/ai/agents/new']);
   }
 
   openAgent(agent: AgentDto, tab?: string): void {
-    this.router.navigate(['/settings/agents', agent.id], {
+    this.router.navigate(['/settings/ai/agents', agent.id], {
       queryParams: tab ? { tab } : undefined,
     });
   }

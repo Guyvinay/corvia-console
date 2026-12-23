@@ -61,16 +61,36 @@ export const settingsRoutes: Routes = [
             .then(m => m.TenantDetailComponent),
       },
       {
-        path: 'mcp-servers',
+        path: 'ai',
         loadComponent: () =>
-          import('./mcp-servers/mcp-servers.component')
-            .then(m => m.McpServersComponent),
+          import('./ai-settings/ai-settings-shell.component')
+            .then(m => m.AiSettingsShellComponent),
+        children: [
+          { path: '', redirectTo: 'agents', pathMatch: 'full' },
+          {
+            path: 'agents',
+            loadChildren: () =>
+              import('../agents/agents.routes').then(m => m.agentsRoutes),
+          },
+          {
+            path: 'knowledge',
+            data: { libraryOnly: true },
+            loadComponent: () =>
+              import('../ai/knowledge/knowledge-workspace/knowledge-workspace.component')
+                .then(m => m.KnowledgeWorkspaceComponent),
+          },
+          {
+            path: 'mcp-servers',
+            loadComponent: () =>
+              import('./mcp-servers/mcp-servers.component')
+                .then(m => m.McpServersComponent),
+          },
+        ],
       },
-      {
-        path: 'agents',
-        loadChildren: () =>
-          import('../agents/agents.routes').then(m => m.agentsRoutes),
-      },
+      // Backward-compatible redirects
+      { path: 'agents', redirectTo: 'ai/agents', pathMatch: 'full' },
+      { path: 'mcp-servers', redirectTo: 'ai/mcp-servers', pathMatch: 'full' },
+      { path: 'knowledge', redirectTo: 'ai/knowledge', pathMatch: 'full' },
       // ── Appearance ───────────────────────────────────────────────────────
       {
         path: 'theme',

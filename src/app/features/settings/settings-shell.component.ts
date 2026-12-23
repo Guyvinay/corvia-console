@@ -57,8 +57,7 @@ export class SettingsShellComponent implements OnInit {
       label: 'Platform',
       items: [
         { label: 'Tenant management',  icon: 'corporate_fare', route: '/settings/tenants' },
-        { label: 'AI Agents',          icon: 'smart_toy',      route: '/settings/agents' },
-        { label: 'MCP Servers',        icon: 'hub',            route: '/settings/mcp-servers' },
+        { label: 'AI Settings',        icon: 'auto_awesome',   route: '/settings/ai' },
       ],
     },
   ];
