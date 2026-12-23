@@ -1,0 +1,148 @@
+<div class="agents-page">
+  <div class="agents-header">
+    <div>
+      <h1 class="agents-title">AI Agents</h1>
+      <p class="agents-subtitle">
+        Build purpose-built agents with scoped knowledge bases, MCP tools, API keys, and drop-in website widgets.
+      </p>
+    </div>
+    <button class="btn-primary" (click)="createNew()">
+      <mat-icon>add</mat-icon>
+      New Agent
+    </button>
+  </div>
+
+  <!-- Summary strip -->
+  <div class="stats-strip" *ngIf="!loading && agents.length > 0">
+    <div class="stat-pill">
+      <span class="stat-pill__value">{{ agents.length }}</span>
+      <span class="stat-pill__label">Total Agents</span>
+    </div>
+    <div class="stat-pill">
+      <span class="stat-pill__value">{{ activeCount }}</span>
+      <span class="stat-pill__label">Active</span>
+    </div>
+    <div class="stat-pill">
+      <span class="stat-pill__value">{{ embedEnabledCount }}</span>
+      <span class="stat-pill__label">Embeddable</span>
+    </div>
+    <div class="stat-pill">
+      <span class="stat-pill__value">{{ totalConversations }}</span>
+      <span class="stat-pill__label">Conversations</span>
+    </div>
+  </div>
+
+  <!-- Error -->
+  <div class="state-card state-card--error" *ngIf="error">
+    <mat-icon>error_outline</mat-icon>
+    <span>{{ error }}</span>
+    <button class="btn-ghost" (click)="loadAgents()">Retry</button>
+  </div>
+
+  <!-- Loading -->
+  <div class="state-card" *ngIf="loading">
+    <mat-icon class="spin">sync</mat-icon>
+    <span>Loading agents…</span>
+  </div>
+
+  <!-- Empty state -->
+  <div class="empty-state" *ngIf="!loading && !error && agents.length === 0">
+    <div class="empty-state__icon">
+      <mat-icon>hub</mat-icon>
+    </div>
+    <h2>Create your first named agent</h2>
+    <p>
+      Stop shipping one generic chatbot. Create a Customer Support Bot, HR Policy Agent, or Ops Diagnostics Agent — each with its own prompt, docs, tools, and embed snippet.
+    </p>
+    <button class="btn-primary" (click)="createNew()">
+      <mat-icon>add</mat-icon>
+      Create Agent
+    </button>
+  </div>
+
+  <!-- Card grid -->
+  <div class="agents-grid" *ngIf="!loading && agents.length > 0">
+    <div class="agent-card" *ngFor="let agent of agents" (click)="openAgent(agent)">
+      <div class="agent-card__top">
+        <div
+          class="agent-card__avatar"
+          [style.background]="agent.widgetConfig.primaryColor || '#4338ca'"
+        >
+          <mat-icon>smart_toy</mat-icon>
+        </div>
+        <div class="agent-card__meta">
+          <div class="agent-card__name">{{ agent.name }}</div>
+          <code class="agent-card__slug">{{ agent.slug }}</code>
+        </div>
+        <span
+          class="status-badge"
+          [class.status-badge--active]="agent.status === 'ACTIVE'"
+          [class.status-badge--paused]="agent.status !== 'ACTIVE'"
+        >
+          {{ agent.status === 'ACTIVE' ? 'Active' : 'Paused' }}
+        </span>
+      </div>
+
+      <p class="agent-card__desc">
+        {{ agent.description || agent.systemPrompt }}
+      </p>
+
+      <div class="agent-card__chips">
+        <span class="info-chip">
+          <mat-icon>auto_awesome</mat-icon>
+          {{ agent.provider }}{{ agent.model ? ' · ' + agent.model : '' }}
+        </span>
+        <span class="info-chip">
+          <mat-icon>menu_book</mat-icon>
+          {{ agent.collectionIds.length || 0 }} KB
+        </span>
+        <span class="info-chip">
+          <mat-icon>build</mat-icon>
+          {{ agent.allowedTools.length || 0 }} tools
+        </span>
+        <span class="info-chip info-chip--embed" *ngIf="agent.allowPublicEmbed">
+          <mat-icon>public</mat-icon>
+          Embed On
+        </span>
+      </div>
+
+      <div class="agent-card__footer">
+        <div class="agent-card__counts">
+          <span>{{ agent.activeKeyCount || 0 }} keys</span>
+          <span>·</span>
+          <span>{{ agent.conversationCount || 0 }} chats</span>
+        </div>
+        <div class="agent-card__actions" (click)="$event.stopPropagation()">
+          <button
+            class="icon-action"
+            matTooltip="Embed & API Keys"
+            (click)="openAgent(agent, 'embed')"
+          >
+            <mat-icon>code</mat-icon>
+          </button>
+          <button
+            class="icon-action"
+            matTooltip="Conversation logs"
+            (click)="openAgent(agent, 'logs')"
+          >
+            <mat-icon>forum</mat-icon>
+          </button>
+          <button
+            class="icon-action"
+            [matTooltip]="agent.status === 'ACTIVE' ? 'Pause agent' : 'Activate agent'"
+            (click)="toggleStatus($event, agent)"
+          >
+            <mat-icon>{{ agent.status === 'ACTIVE' ? 'pause_circle' : 'play_circle' }}</mat-icon>
+          </button>
+          <button
+            class="icon-action icon-action--danger"
+            matTooltip="Delete agent"
+            (click)="deleteAgent($event, agent)"
+          >
+            <mat-icon>delete_outline</mat-icon>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

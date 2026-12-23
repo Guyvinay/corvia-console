@@ -859,3 +859,9 @@
 .markdown-body code {
   font-family: monospace;
 }
+
+.agent-selector-btn--active {
+  border-color: var(--ff-accent) !important;
+  background: var(--ff-accent-light) !important;
+  color: var(--ff-accent) !important;
+}

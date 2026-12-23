@@ -1,0 +1,472 @@
+<div class="editor-page">
+  <!-- Top Bar -->
+  <div class="editor-topbar">
+    <div class="editor-topbar__left">
+      <button class="back-btn" routerLink="/settings/agents" matTooltip="Back to Agents">
+        <mat-icon>arrow_back</mat-icon>
+      </button>
+      <div>
+        <h1 class="editor-title">{{ isNew ? 'New AI Agent' : (name || 'Agent') }}</h1>
+        <code class="editor-slug" *ngIf="!isNew">{{ slug }}</code>
+      </div>
+    </div>
+    <div class="editor-topbar__right">
+      <select class="status-select" [(ngModel)]="status" *ngIf="!isNew">
+        <option value="ACTIVE">Active</option>
+        <option value="PAUSED">Paused</option>
+      </select>
+      <button class="btn-primary" (click)="save()" [disabled]="saving || loading">
+        <mat-icon>{{ saving ? 'sync' : 'save' }}</mat-icon>
+        {{ saving ? 'Saving…' : (isNew ? 'Create Agent' : 'Save Changes') }}
+      </button>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="editor-tabs">
+    <button class="tab-btn" [class.tab-btn--active]="activeTab === 'settings'" (click)="setTab('settings')">
+      <mat-icon>tune</mat-icon> Configuration
+    </button>
+    <button
+      class="tab-btn"
+      [class.tab-btn--active]="activeTab === 'embed'"
+      [disabled]="isNew"
+      (click)="setTab('embed')"
+      [matTooltip]="isNew ? 'Save agent first to generate keys' : ''"
+    >
+      <mat-icon>code</mat-icon> Embed & API Keys
+    </button>
+    <button
+      class="tab-btn"
+      [class.tab-btn--active]="activeTab === 'logs'"
+      [disabled]="isNew"
+      (click)="setTab('logs')"
+    >
+      <mat-icon>forum</mat-icon> Logs
+      <span class="tab-count" *ngIf="conversations.length">{{ conversations.length }}</span>
+    </button>
+  </div>
+
+  <!-- Loading -->
+  <div class="card" *ngIf="loading" style="padding:24px;color:var(--ff-text-secondary);">
+    Loading agent…
+  </div>
+
+  <!-- ═══ TAB 1: CONFIGURATION ═══ -->
+  <div class="tab-content" *ngIf="!loading && activeTab === 'settings'">
+    <div class="card">
+      <div class="card__header">
+        <div>
+          <div class="card__title">Identity & Instructions</div>
+          <div class="card__desc">Define who this agent is and how it should behave.</div>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Agent Name *</label>
+          <input class="ff-input" [(ngModel)]="name" placeholder="e.g. Acme Support Bot" />
+        </div>
+        <div class="form-group">
+          <label>Slug</label>
+          <input class="ff-input mono" [(ngModel)]="slug" placeholder="auto-generated from name" />
+          <span class="hint">Used in the embed snippet: <code>data-agent="{{ slug || 'acme-support-bot' }}"</code></span>
+        </div>
+        <div class="form-group form-group--span">
+          <label>Description</label>
+          <input class="ff-input" [(ngModel)]="description" placeholder="Short summary of what this agent handles" />
+        </div>
+        <div class="form-group form-group--span">
+          <label>System Prompt *</label>
+          <textarea
+            class="ff-input textarea"
+            rows="6"
+            [(ngModel)]="systemPrompt"
+            placeholder="You are Acme's friendly customer support assistant. Answer only from the attached Acme docs..."
+          ></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card__header">
+        <div>
+          <div class="card__title">Model & Creativity</div>
+          <div class="card__desc">Choose which LLM powers this agent and how deterministic its replies should be.</div>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Model</label>
+          <select class="ff-input" [ngModel]="model" (ngModelChange)="onModelChange($event)">
+            <option value="">Default ({{ provider }})</option>
+            <option *ngFor="let m of models" [value]="m.id" [disabled]="!m.available">
+              {{ m.name }} ({{ m.provider }}){{ !m.available ? ' — unavailable' : '' }}
+            </option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Temperature: <strong>{{ temperature }}</strong></label>
+          <input type="range" min="0" max="1" step="0.05" [(ngModel)]="temperature" class="range-input" />
+          <span class="hint">Lower (0.0–0.3) = factual & consistent · Higher (0.6–1.0) = creative</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card__header">
+        <div>
+          <div class="card__title">Knowledge Base Scope (RAG)</div>
+          <div class="card__desc">Select which collections this agent is allowed to search. Unchecked collections are strictly blocked.</div>
+        </div>
+      </div>
+      <div class="card__body">
+        <div class="empty-inline" *ngIf="collections.length === 0">
+          No knowledge collections yet. Create one under <strong>AI → Knowledge</strong>.
+        </div>
+        <div class="selectable-grid" *ngIf="collections.length > 0">
+          <button
+            type="button"
+            class="select-tile"
+            *ngFor="let col of collections"
+            [class.select-tile--selected]="isCollectionSelected(col.id)"
+            (click)="toggleCollection(col.id)"
+          >
+            <mat-icon>{{ isCollectionSelected(col.id) ? 'check_box' : 'check_box_outline_blank' }}</mat-icon>
+            <div class="select-tile__text">
+              <div class="select-tile__title">{{ col.name }}</div>
+              <div class="select-tile__sub">{{ col.documentCount || 0 }} docs · {{ col.visibility }}</div>
+            </div>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card__header">
+        <div>
+          <div class="card__title">Allowed MCP Tools (Console only in V1)</div>
+          <div class="card__desc">
+            Checked tools are available when logged-in users run this agent in Corvia Console.
+            Public website widgets stay RAG-only in V1 for safety.
+          </div>
+        </div>
+      </div>
+      <div class="card__body">
+        <div class="empty-inline" *ngIf="toolGroups.length === 0">
+          No MCP tools currently discovered. Connect servers under <strong>Settings → MCP Servers</strong>.
+        </div>
+        <div class="tool-group" *ngFor="let grp of toolGroups">
+          <div class="tool-group__title">{{ grp.serverName }}</div>
+          <div class="selectable-grid">
+            <button
+              type="button"
+              class="select-tile"
+              *ngFor="let tool of grp.tools"
+              [class.select-tile--selected]="isToolSelected(tool.name)"
+              (click)="toggleTool(tool.name)"
+            >
+              <mat-icon>{{ isToolSelected(tool.name) ? 'check_box' : 'check_box_outline_blank' }}</mat-icon>
+              <div class="select-tile__text">
+                <div class="select-tile__title mono">{{ tool.name }}</div>
+                <div class="select-tile__sub">{{ tool.description || 'MCP tool' }}</div>
+              </div>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ TAB 2: EMBED & API KEYS ═══ -->
+  <div class="tab-content" *ngIf="!loading && !isNew && activeTab === 'embed'">
+    <!-- One-time revealed key banner -->
+    <div class="key-reveal" *ngIf="revealedKey">
+      <div class="key-reveal__top">
+        <mat-icon>vpn_key</mat-icon>
+        <div>
+          <strong>Copy your new {{ revealedKey.keyType }} key now</strong>
+          <span>This raw key is hashed in the database and will not be shown again.</span>
+        </div>
+        <button class="close-btn" (click)="revealedKey = null"><mat-icon>close</mat-icon></button>
+      </div>
+      <div class="key-reveal__box">
+        <code>{{ revealedKey.rawKey }}</code>
+        <button class="btn-ghost" (click)="copyText(revealedKey.rawKey, 'API key')">
+          <mat-icon>content_copy</mat-icon> Copy
+        </button>
+      </div>
+    </div>
+
+    <div class="embed-layout">
+      <!-- Left column: Snippet + Origin Security + Appearance -->
+      <div class="embed-col">
+        <div class="card">
+          <div class="card__header">
+            <div>
+              <div class="card__title">Drop-in Website Widget</div>
+              <div class="card__desc">Paste these 4 lines before <code>&lt;/body&gt;</code> on any website.</div>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" [(ngModel)]="allowPublicEmbed" />
+              <span>{{ allowPublicEmbed ? 'Enabled' : 'Disabled' }}</span>
+            </label>
+          </div>
+          <div class="card__body">
+            <pre class="snippet-box"><code>{{ embedSnippet }}</code></pre>
+            <div class="snippet-actions">
+              <button class="btn-ghost" (click)="copyText(embedSnippet, 'Embed snippet')">
+                <mat-icon>content_copy</mat-icon> Copy Snippet
+              </button>
+              <span class="hint">Remember to click <strong>Save Changes</strong> after editing appearance or origins.</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card__header">
+            <div>
+              <div class="card__title">Allowed Origins (Security)</div>
+              <div class="card__desc">Restrict which domains may use your publishable <code>pk_live_</code> key. Leave empty to allow any origin in dev.</div>
+            </div>
+          </div>
+          <div class="card__body">
+            <div class="origin-row">
+              <input
+                class="ff-input"
+                [(ngModel)]="newOrigin"
+                placeholder="https://CORVIA.COM or http://localhost:5173"
+                (keyup.enter)="addOrigin()"
+              />
+              <button class="btn-ghost" (click)="addOrigin()">Add</button>
+            </div>
+            <div class="origin-chips">
+              <span class="origin-chip" *ngFor="let o of allowedOrigins">
+                {{ o }}
+                <button (click)="removeOrigin(o)"><mat-icon>close</mat-icon></button>
+              </span>
+              <span class="hint" *ngIf="allowedOrigins.length === 0">Any origin currently allowed</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card__header">
+            <div>
+              <div class="card__title">Widget Appearance</div>
+              <div class="card__desc">Changes reflect live in the preview and on all embedded sites.</div>
+            </div>
+          </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Header Title</label>
+              <input class="ff-input" [(ngModel)]="widgetConfig.title" />
+            </div>
+            <div class="form-group">
+              <label>Subtitle</label>
+              <input class="ff-input" [(ngModel)]="widgetConfig.subtitle" />
+            </div>
+            <div class="form-group form-group--span">
+              <label>Greeting Message</label>
+              <input class="ff-input" [(ngModel)]="widgetConfig.greeting" />
+            </div>
+            <div class="form-group">
+              <label>Input Placeholder</label>
+              <input class="ff-input" [(ngModel)]="widgetConfig.placeholder" />
+            </div>
+            <div class="form-group">
+              <label>Corner Position</label>
+              <select class="ff-input" [(ngModel)]="widgetConfig.position">
+                <option value="bottom-right">Bottom Right</option>
+                <option value="bottom-left">Bottom Left</option>
+              </select>
+            </div>
+            <div class="form-group form-group--span">
+              <label class="toggle-switch">
+                <input type="checkbox" [(ngModel)]="widgetConfig.showCitations" />
+                <span>Show source file citations to visitors</span>
+              </label>
+              <span class="hint">Off by default so external customers only see clean answers without internal filenames or [1] markers.</span>
+            </div>
+            <div class="form-group form-group--span">
+              <label>Brand Color</label>
+              <div class="color-row">
+                <button
+                  type="button"
+                  class="color-swatch"
+                  *ngFor="let c of colorPresets"
+                  [style.background]="c"
+                  [class.color-swatch--active]="widgetConfig.primaryColor === c"
+                  (click)="widgetConfig.primaryColor = c"
+                ></button>
+                <input type="color" [(ngModel)]="widgetConfig.primaryColor" class="color-picker" />
+                <code class="mono">{{ widgetConfig.primaryColor }}</code>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right column: Live Widget Preview -->
+      <div class="preview-col">
+        <div class="preview-frame">
+          <div class="preview-label">Live Widget Preview</div>
+          <div class="preview-widget" [class.preview-widget--left]="widgetConfig.position === 'bottom-left'">
+            <div class="pw-window">
+              <div class="pw-header" [style.background]="widgetConfig.primaryColor">
+                <div>
+                  <div class="pw-title">{{ widgetConfig.title || name }}</div>
+                  <div class="pw-sub">{{ widgetConfig.subtitle }}</div>
+                </div>
+                <mat-icon>close</mat-icon>
+              </div>
+              <div class="pw-messages">
+                <div class="pw-bubble pw-bubble--bot">{{ widgetConfig.greeting }}</div>
+                <div class="pw-bubble pw-bubble--user" [style.background]="widgetConfig.primaryColor">
+                  What is your refund policy?
+                </div>
+                <div class="pw-bubble pw-bubble--bot">
+                  You can request a full refund within 30 days of purchase.
+                  <div class="pw-cite" *ngIf="widgetConfig.showCitations">📄 Return Policy.pdf</div>
+                </div>
+              </div>
+              <div class="pw-input">
+                <span>{{ widgetConfig.placeholder }}</span>
+                <div class="pw-send" [style.background]="widgetConfig.primaryColor">
+                  <mat-icon>arrow_upward</mat-icon>
+                </div>
+              </div>
+            </div>
+            <div class="pw-fab" [style.background]="widgetConfig.primaryColor">
+              <mat-icon>chat_bubble</mat-icon>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- API Keys Table -->
+    <div class="card">
+      <div class="card__header">
+        <div>
+          <div class="card__title">API Keys</div>
+          <div class="card__desc">
+            Use <code>pk_live_</code> for browser widgets (origin-restricted) and <code>sk_live_</code> for server-to-server API calls.
+          </div>
+        </div>
+      </div>
+      <div class="card__body">
+        <div class="create-key-row">
+          <input class="ff-input" [(ngModel)]="newKeyName" placeholder="Key label (e.g. Production Website)" />
+          <select class="ff-input" [(ngModel)]="newKeyType" style="max-width:170px;">
+            <option value="PUBLISHABLE">Publishable (pk_)</option>
+            <option value="SECRET">Secret (sk_)</option>
+          </select>
+          <input
+            class="ff-input"
+            type="number"
+            min="1"
+            max="1000"
+            [(ngModel)]="newKeyRateLimit"
+            style="max-width:130px;"
+            matTooltip="Requests per minute per IP"
+          />
+          <button class="btn-primary" (click)="createKey()" [disabled]="creatingKey">
+            <mat-icon>add</mat-icon> Generate Key
+          </button>
+        </div>
+
+        <table class="keys-table" *ngIf="keys.length > 0">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Type</th>
+              <th>Key</th>
+              <th>Rate Limit</th>
+              <th>Last Used</th>
+              <th style="text-align:right;">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let k of keys">
+              <td>{{ k.name }}</td>
+              <td>
+                <span class="key-type-badge" [class.key-type-badge--secret]="k.keyType === 'SECRET'">
+                  {{ k.keyType }}
+                </span>
+              </td>
+              <td><code class="mono">{{ k.keyPrefix }}</code></td>
+              <td>{{ k.rateLimitPerMin }}/min</td>
+              <td>{{ k.lastUsedAt ? (k.lastUsedAt | date:'short') : 'Never' }}</td>
+              <td style="text-align:right;">
+                <button class="link-btn" (click)="rotateKey(k)">Rotate</button>
+                <button class="link-btn link-btn--danger" (click)="revokeKey(k)">Revoke</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="empty-inline" *ngIf="keys.length === 0">
+          No API keys yet. Generate a Publishable key to activate your widget snippet.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ TAB 3: LOGS ═══ -->
+  <div class="tab-content" *ngIf="!loading && !isNew && activeTab === 'logs'">
+    <div class="logs-layout">
+      <div class="logs-list card">
+        <div class="card__header">
+          <div class="card__title">Conversations ({{ conversations.length }})</div>
+        </div>
+        <div class="empty-inline" style="padding:20px;" *ngIf="conversations.length === 0">
+          No conversations yet. Embed the widget or test the agent to see chats here.
+        </div>
+        <div
+          class="conv-row"
+          *ngFor="let c of conversations"
+          [class.conv-row--active]="selectedConv?.id === c.id"
+          (click)="selectConversation(c)"
+        >
+          <div class="conv-row__top">
+            <span class="conv-row__title">{{ c.title || 'Untitled' }}</span>
+            <span class="source-badge" [attr.data-source]="c.source">{{ c.source }}</span>
+          </div>
+          <div class="conv-row__meta">
+            <span>{{ c.messageCount }} msgs</span>
+            <span *ngIf="c.totalTokens">· {{ c.totalTokens }} tokens</span>
+            <span>· {{ c.updatedAt | date:'short' }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="logs-detail card">
+        <div class="empty-inline" style="padding:36px;" *ngIf="!selectedConv">
+          Select a conversation on the left to inspect its transcript.
+        </div>
+        <ng-container *ngIf="selectedConv">
+          <div class="card__header">
+            <div>
+              <div class="card__title">{{ selectedConv.title }}</div>
+              <div class="card__desc">
+                Source: {{ selectedConv.source }}
+                <span *ngIf="selectedConv.externalSessionId"> · Session: {{ selectedConv.externalSessionId }}</span>
+              </div>
+            </div>
+          </div>
+          <div class="transcript" *ngIf="!loadingMessages">
+            <div
+              class="msg-bubble"
+              *ngFor="let m of convMessages"
+              [class.msg-bubble--user]="m.role === 'USER'"
+              [class.msg-bubble--assistant]="m.role !== 'USER'"
+            >
+              <div class="msg-bubble__role">{{ m.role }}</div>
+              <div class="msg-bubble__content">{{ m.content }}</div>
+              <div class="msg-bubble__meta" *ngIf="m.totalTokens">{{ m.totalTokens }} tokens</div>
+            </div>
+          </div>
+        </ng-container>
+      </div>
+    </div>
+  </div>
+</div>

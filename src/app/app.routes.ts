@@ -71,6 +71,11 @@ export const routes: Routes = [
         loadChildren: () =>
           import('./features/ai/ai.routes').then(m => m.aiRoutes),
       },
+      {
+        path: 'agents',
+        redirectTo: 'settings/agents',
+        pathMatch: 'full',
+      },
     ],
   },
 

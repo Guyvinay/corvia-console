@@ -22,6 +22,7 @@ export interface AiChatRequest {
   documentIds?: string[];
   model?: string;
   provider?: string;
+  agentId?: string;
 }
 
 export interface Citation {

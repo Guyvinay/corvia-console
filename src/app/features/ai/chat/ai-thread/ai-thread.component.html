@@ -11,6 +11,48 @@
       [current]="currentMode"
       (modeChange)="onModeChange($event)"
     /> -->
+    <!-- Named Agent Picker (uses AgentExecutionService.runForConsole) -->
+    <button *ngIf="currentMode === 'ASSISTANT'"
+            class="model-selector-btn agent-selector-btn"
+            [class.agent-selector-btn--active]="!!selectedAgent"
+            [matMenuTriggerFor]="agentMenu"
+            matTooltip="Switch between Global Assistant and a Named Agent">
+      <mat-icon class="model-selector-btn__icon">smart_toy</mat-icon>
+      <span class="model-selector-btn__name">{{ selectedAgent ? selectedAgent.name : 'Global Assistant' }}</span>
+      <mat-icon class="model-selector-btn__arrow">expand_more</mat-icon>
+    </button>
+
+    <mat-menu #agentMenu="matMenu" xPosition="before" class="model-dropdown-menu">
+      <ng-template matMenuContent>
+        <div class="model-menu-section" (click)="$event.stopPropagation()">
+          <span class="model-menu-section__title">Run As Agent</span>
+        </div>
+
+        <button mat-menu-item (click)="onSelectAgent(null)" class="compact-model-item">
+          <mat-icon class="model-item-icon">auto_awesome</mat-icon>
+          <span class="model-item-name">Global Assistant</span>
+          <span class="model-chip">All tools</span>
+          <mat-icon *ngIf="!selectedAgent" class="model-item-check">check</mat-icon>
+        </button>
+
+        <div class="model-menu-divider" *ngIf="availableAgents.length > 0"></div>
+
+        <button mat-menu-item *ngFor="let a of availableAgents" (click)="onSelectAgent(a)" class="compact-model-item">
+          <mat-icon class="model-item-icon" [style.color]="a.widgetConfig.primaryColor || '#4338ca'">smart_toy</mat-icon>
+          <span class="model-item-name">{{ a.name }}</span>
+          <span class="model-chip">{{ a.collectionIds.length }} KB · {{ a.allowedTools.length }} tools</span>
+          <mat-icon *ngIf="selectedAgent?.id === a.id" class="model-item-check">check</mat-icon>
+        </button>
+
+        <div class="model-menu-divider"></div>
+
+        <a mat-menu-item routerLink="/settings/agents" class="compact-model-item">
+          <mat-icon class="model-item-icon">settings</mat-icon>
+          <span class="model-item-name">Manage AI Agents</span>
+        </a>
+      </ng-template>
+    </mat-menu>
+
     <!-- MCP Microservices & Tools Status -->
     <button *ngIf="currentMode === 'ASSISTANT'"
             class="mcp-status-btn"
@@ -89,13 +131,21 @@
       <div class="ai-welcome__icon">
         <mat-icon>smart_toy</mat-icon>
       </div>
-      <h2 class="ai-welcome__title">Corvia AI</h2>
+      <h2 class="ai-welcome__title">{{ (currentMode === 'ASSISTANT' && selectedAgent) ? selectedAgent.name : 'Corvia AI' }}</h2>
 
       <ng-container *ngIf="currentMode === 'ASSISTANT'; else generalChatWelcome">
-        <p class="ai-welcome__sub">
-          I can look things up and take action across your workspace — manage users, roles,<br>
-          tenants, emails, notifications, short links, knowledge bases, and connected MCP tools.
+        <p class="ai-welcome__sub" *ngIf="selectedAgent; else defaultAssistantSub">
+          {{ selectedAgent.description || 'Running as scoped Named Agent' }}<br>
+          <small style="opacity:0.75;">
+            {{ selectedAgent.collectionIds.length }} KB collections &bull; {{ selectedAgent.allowedTools.length }} allowed MCP tools
+          </small>
         </p>
+        <ng-template #defaultAssistantSub>
+          <p class="ai-welcome__sub">
+            I can look things up and take action across your workspace — manage users, roles,<br>
+            tenants, emails, notifications, short links, knowledge bases, and connected MCP tools.
+          </p>
+        </ng-template>
 
         <div class="ai-welcome__chips">
           <button *ngFor="let qa of quickActions"

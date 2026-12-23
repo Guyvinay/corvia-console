@@ -66,6 +66,11 @@ export const settingsRoutes: Routes = [
           import('./mcp-servers/mcp-servers.component')
             .then(m => m.McpServersComponent),
       },
+      {
+        path: 'agents',
+        loadChildren: () =>
+          import('../agents/agents.routes').then(m => m.agentsRoutes),
+      },
       // ── Appearance ───────────────────────────────────────────────────────
       {
         path: 'theme',

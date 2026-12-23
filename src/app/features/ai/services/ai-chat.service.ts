@@ -7,6 +7,8 @@ import {
   AiModelOption,
 } from '../models/ai.models';
 import { AiService } from './ai.service';
+import { AgentsService } from '../../agents/services/agents.service';
+import { AgentDto } from '../../agents/models/agent.models';
 import { environment } from '../../../../environments/environment';
 import { createTraceHeaders } from '../../../core/utils/trace-headers.util';
 
@@ -36,7 +38,9 @@ export class AiChatService implements OnDestroy {
   private _activeConvId$  = new BehaviorSubject<string | null>(null);
   private _availableModels$ = new BehaviorSubject<AiModelOption[]>([]);
   private _selectedModel$   = new BehaviorSubject<AiModelOption | null>(null);
-  private _error$         = new Subject<string>();
+  private _availableAgents$ = new BehaviorSubject<AgentDto[]>([]);
+  private _selectedAgent$   = new BehaviorSubject<AgentDto | null>(null);
+  private _error$           = new Subject<string>();
 
   readonly messages$        = this._messages$.asObservable();
   readonly streaming$       = this._streaming$.asObservable();
@@ -45,6 +49,8 @@ export class AiChatService implements OnDestroy {
   readonly activeConvId$    = this._activeConvId$.asObservable();
   readonly availableModels$ = this._availableModels$.asObservable();
   readonly selectedModel$   = this._selectedModel$.asObservable();
+  readonly availableAgents$ = this._availableAgents$.asObservable();
+  readonly selectedAgent$   = this._selectedAgent$.asObservable();
   readonly error$           = this._error$.asObservable();
 
   private activeCollectionIds: string[] = [];
@@ -57,13 +63,54 @@ export class AiChatService implements OnDestroy {
   constructor(
     private authService: AuthService,
     private aiService: AiService,
+    private agentsService: AgentsService,
   ) {
     this.chatUrl = `${environment.aiUrl}/api/v1/assistant/chat`;
     this.loadConversations();
     this.loadAvailableModels();
+    this.loadAvailableAgents();
   }
 
   // ── Public API ───────────────────────────────────────────────────────────
+
+  get selectedAgent(): AgentDto | null {
+    return this._selectedAgent$.value;
+  }
+
+  selectAgent(agent: AgentDto | null, startFresh = true): void {
+    this._selectedAgent$.next(agent);
+    try {
+      if (agent) {
+        localStorage.setItem('corvia_ai_selected_agent', agent.id);
+        if (agent.model) {
+          const matchedModel = this._availableModels$.value.find(m => m.id === agent.model);
+          if (matchedModel) this._selectedModel$.next(matchedModel);
+        }
+      } else {
+        localStorage.removeItem('corvia_ai_selected_agent');
+      }
+    } catch { /* ignore */ }
+    if (startFresh) {
+      this.startNewConversation();
+    }
+  }
+
+  loadAvailableAgents(): void {
+    this.agentsService.listAgents().subscribe({
+      next: agents => {
+        const active = agents.filter(a => a.status === 'ACTIVE');
+        this._availableAgents$.next(active);
+        const savedId = localStorage.getItem('corvia_ai_selected_agent');
+        if (savedId) {
+          const matched = active.find(a => a.id === savedId) ?? null;
+          this._selectedAgent$.next(matched);
+        }
+      },
+      error: () => {
+        this._availableAgents$.next([]);
+      }
+    });
+  }
 
   get selectedModel(): AiModelOption | null {
     return this._selectedModel$.value;
@@ -163,6 +210,9 @@ export class AiChatService implements OnDestroy {
         model: currentModel?.id,
         provider: currentModel?.provider,
       };
+      if (this._mode$.value === 'ASSISTANT' && this._selectedAgent$.value) {
+        body.agentId = this._selectedAgent$.value.id;
+      }
       if (this._mode$.value === 'KNOWLEDGE_QA') {
         if (this.activeCollectionIds.length) body.collectionIds = this.activeCollectionIds;
         if (this.activeDocumentIds.length) body.documentIds = this.activeDocumentIds;

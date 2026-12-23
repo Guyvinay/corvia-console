@@ -4,7 +4,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormControl, Validators } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterModule } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatMenuModule } from '@angular/material/menu';
@@ -17,6 +17,7 @@ import { AiService } from '../../services/ai.service';
 import { VoiceRecognitionService } from '../../services/voice-recognition.service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { AiUiMessage, AiChatMode, AiModelOption, McpStatusResponse } from '../../models/ai.models';
+import { AgentDto } from '../../../agents/models/agent.models';
 import { ToolIndicatorComponent } from '../tool-indicator/tool-indicator.component';
 import { MarkdownPipe } from '../../../../core/pipes/markdown.pipe';
 import { McpStatusDialogComponent } from '../mcp-status-dialog/mcp-status-dialog.component';
@@ -26,6 +27,7 @@ import { McpStatusDialogComponent } from '../mcp-status-dialog/mcp-status-dialog
   standalone: true,
   imports: [
     CommonModule,
+    RouterModule,
     ReactiveFormsModule,
     MatIconModule,
     MatTooltipModule,
@@ -47,6 +49,9 @@ export class AiThreadComponent implements OnInit, OnDestroy, AfterViewChecked {
 
   availableModels: AiModelOption[] = [];
   selectedModel: AiModelOption | null = null;
+
+  availableAgents: AgentDto[] = [];
+  selectedAgent: AgentDto | null = null;
 
   // MCP Microservices & Tool Discovery
   mcpStatus: McpStatusResponse | null = null;
@@ -157,10 +162,25 @@ export class AiThreadComponent implements OnInit, OnDestroy, AfterViewChecked {
       this.cdr.markForCheck();
     });
 
+    this.chatService.availableAgents$.pipe(takeUntil(this.destroy$)).subscribe(agents => {
+      this.availableAgents = agents;
+      this.cdr.markForCheck();
+    });
+
+    this.chatService.selectedAgent$.pipe(takeUntil(this.destroy$)).subscribe(agent => {
+      this.selectedAgent = agent;
+      this.cdr.markForCheck();
+    });
+
     // Proactively fetch MCP tools if already in ASSISTANT mode
     if (this.currentMode === 'ASSISTANT') {
       this.loadMcpStatus();
+      this.chatService.loadAvailableAgents();
     }
+  }
+
+  onSelectAgent(agent: AgentDto | null): void {
+    this.chatService.selectAgent(agent, true);
   }
 
   loadMcpStatus(): void {
