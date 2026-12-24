@@ -136,10 +136,10 @@ export class AiSettingsShellComponent {
       description: 'RAG collections, documents & chunks',
     },
     {
-      label: 'MCP Servers',
-      icon: 'hub',
-      route: '/settings/ai/mcp-servers',
-      description: 'Connected microservice tool servers',
+      label: 'Tools & APIs',
+      icon: 'extension',
+      route: '/settings/ai/tools',
+      description: 'MCP servers, OpenAPI specs & custom REST tools',
     },
   ];
 }

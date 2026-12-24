@@ -77,6 +77,9 @@ export interface AgentToolOption {
   serverKey: string;
   serverName: string;
   description?: string;
+  sourceType?: 'MCP' | 'OPENAPI' | 'CUSTOM_HTTP' | string;
+  riskLevel?: 'READ' | 'WRITE' | 'CRITICAL' | string;
+  allowPublicInvoke?: boolean;
 }
 
 export interface AgentConversationSummary {

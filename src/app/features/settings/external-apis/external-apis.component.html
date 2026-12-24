@@ -1,0 +1,445 @@
+<div class="ext-page">
+  <div class="ext-header">
+    <div>
+      <h2 class="ext-title">REST &amp; OpenAPI Tool Connections</h2>
+      <p class="ext-sub">
+        Connect any Node, Python, .NET, or legacy REST API by importing OpenAPI/Swagger or adding a custom HTTP tool — no Java starter JAR required.
+      </p>
+    </div>
+    <div class="ext-header__actions">
+      <button class="btn-ghost" (click)="openConnectModal('CUSTOM_HTTP')">
+        <mat-icon>add_link</mat-icon> Custom HTTP Tool
+      </button>
+      <button class="btn-primary" (click)="openConnectModal('OPENAPI')">
+        <mat-icon>upload_file</mat-icon> Import OpenAPI / Swagger
+      </button>
+    </div>
+  </div>
+
+  <!-- KPI strip -->
+  <div class="kpi-strip">
+    <div class="kpi-card">
+      <div class="kpi-icon kpi-icon--blue"><mat-icon>cable</mat-icon></div>
+      <div>
+        <div class="kpi-val">{{ connections.length }}</div>
+        <div class="kpi-label">API Connections</div>
+      </div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-icon kpi-icon--amber"><mat-icon>build</mat-icon></div>
+      <div>
+        <div class="kpi-val">{{ activeTools }} / {{ totalTools }}</div>
+        <div class="kpi-label">Active Tools</div>
+      </div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-icon kpi-icon--green"><mat-icon>verified_user</mat-icon></div>
+      <div>
+        <div class="kpi-val">{{ readTools }}</div>
+        <div class="kpi-label">Safe READ Tools</div>
+      </div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-icon kpi-icon--purple"><mat-icon>public</mat-icon></div>
+      <div>
+        <div class="kpi-val">{{ publicOptInTools }}</div>
+        <div class="kpi-label">Public Widget Opt-In</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Empty state -->
+  <div class="empty-card" *ngIf="!loading && connections.length === 0">
+    <div class="empty-card__icon"><mat-icon>api</mat-icon></div>
+    <h3>Connect your first REST API in 60 seconds</h3>
+    <p>
+      Paste an OpenAPI/Swagger URL (or JSON/YAML file), pick only the safe endpoints, choose an auth mode
+      (Pass-Through User Token, API Key, or OAuth2), and attach them straight to any Named Agent.
+    </p>
+    <div class="empty-card__actions">
+      <button class="btn-primary" (click)="openConnectModal('OPENAPI')">
+        <mat-icon>upload_file</mat-icon> Import OpenAPI / Swagger
+      </button>
+      <button class="btn-ghost" (click)="openConnectModal('CUSTOM_HTTP')">
+        <mat-icon>add_link</mat-icon> Add Custom HTTP Tool
+      </button>
+    </div>
+  </div>
+
+  <!-- Connections list -->
+  <div class="conn-list" *ngIf="connections.length > 0">
+    <div class="conn-card" *ngFor="let conn of connections" [class.conn-card--disabled]="!conn.enabled">
+      <div class="conn-head" (click)="toggleExpand(conn.id)">
+        <div class="conn-head__main">
+          <div class="conn-title-row">
+            <span class="conn-name">{{ conn.name }}</span>
+            <code class="conn-key">{{ conn.connectionKey }}</code>
+            <span class="type-pill">{{ conn.sourceType }}</span>
+            <span class="auth-pill">
+              <mat-icon>lock</mat-icon> {{ conn.authSummary }}
+            </span>
+          </div>
+          <div class="conn-url">{{ conn.baseUrl }}</div>
+        </div>
+
+        <div class="conn-head__right">
+          <span class="count-pill">{{ conn.activeToolCount }}/{{ conn.toolCount }} tools</span>
+          <label class="switch" (click)="$event.stopPropagation()" matTooltip="Enable/Disable entire API connection">
+            <input type="checkbox" [checked]="conn.enabled" (change)="toggleConnection($event, conn)" />
+            <span class="slider"></span>
+          </label>
+          <button class="icon-btn" matTooltip="Add Custom Tool" (click)="openAddTool($event, conn)">
+            <mat-icon>add</mat-icon>
+          </button>
+          <button class="icon-btn icon-btn--danger" matTooltip="Delete Connection" (click)="deleteConnection($event, conn)">
+            <mat-icon>delete_outline</mat-icon>
+          </button>
+          <mat-icon class="expand-icon">{{ expandedConnId === conn.id ? 'expand_less' : 'expand_more' }}</mat-icon>
+        </div>
+      </div>
+
+      <!-- Tools Table -->
+      <div class="tools-table-wrap" *ngIf="expandedConnId === conn.id">
+        <div class="empty-inline" *ngIf="conn.tools.length === 0">No tools registered under this connection yet.</div>
+        <table class="tools-table" *ngIf="conn.tools.length > 0">
+          <thead>
+            <tr>
+              <th>Tool &amp; Description</th>
+              <th>Endpoint</th>
+              <th>Risk</th>
+              <th>Public Widget</th>
+              <th>Active</th>
+              <th style="text-align:right;">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let t of conn.tools" [class.row-off]="!t.enabled">
+              <td>
+                <div class="t-name">{{ t.toolName }}</div>
+                <div class="t-desc">{{ t.description }}</div>
+              </td>
+              <td>
+                <span class="method-badge" [attr.data-method]="t.httpMethod">{{ t.httpMethod }}</span>
+                <code class="t-path">{{ t.pathTemplate }}</code>
+              </td>
+              <td>
+                <select
+                  class="risk-select"
+                  [attr.data-risk]="t.riskLevel"
+                  [ngModel]="t.riskLevel"
+                  (ngModelChange)="changeToolRisk(t, $event)"
+                >
+                  <option value="READ">READ</option>
+                  <option value="WRITE">WRITE</option>
+                  <option value="CRITICAL">CRITICAL</option>
+                </select>
+              </td>
+              <td>
+                <button
+                  class="public-toggle"
+                  [class.public-toggle--on]="t.allowPublicInvoke"
+                  [disabled]="t.riskLevel !== 'READ'"
+                  [matTooltip]="t.riskLevel === 'READ'
+                    ? 'Allow anonymous pk_live_ website widgets to call this READ tool'
+                    : 'Only READ tools can be exposed to anonymous public widgets'"
+                  (click)="toggleToolPublic(t)"
+                >
+                  <mat-icon>{{ t.allowPublicInvoke ? 'public' : 'lock' }}</mat-icon>
+                  {{ t.allowPublicInvoke ? 'Allowed' : 'Protected' }}
+                </button>
+              </td>
+              <td>
+                <label class="switch switch--sm">
+                  <input type="checkbox" [checked]="t.enabled" (change)="toggleTool(conn, t)" />
+                  <span class="slider"></span>
+                </label>
+              </td>
+              <td style="text-align:right;white-space:nowrap;">
+                <button class="btn-test" (click)="openTestModal(t)">
+                  <mat-icon>play_arrow</mat-icon> Test
+                </button>
+                <button class="icon-btn icon-btn--danger" (click)="deleteTool(conn, t)" matTooltip="Delete tool">
+                  <mat-icon>delete_outline</mat-icon>
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ Connect API / OpenAPI Import Modal ═══ -->
+<div class="modal-backdrop" *ngIf="showConnectModal" (click)="closeConnectModal()">
+  <div class="modal modal--wide" (click)="$event.stopPropagation()">
+    <div class="modal__head">
+      <div>
+        <h3>{{ connectMode === 'OPENAPI' ? 'Import OpenAPI / Swagger API' : 'Add Custom HTTP Tool' }}</h3>
+        <p>Credentials are encrypted at rest (AES-256-GCM) and never logged or sent to the LLM.</p>
+      </div>
+      <button class="icon-btn" (click)="closeConnectModal()"><mat-icon>close</mat-icon></button>
+    </div>
+
+    <div class="modal__body">
+      <!-- Mode toggle -->
+      <div class="mode-switch">
+        <button [class.active]="connectMode === 'OPENAPI'" (click)="connectMode = 'OPENAPI'">OpenAPI / Swagger Import</button>
+        <button [class.active]="connectMode === 'CUSTOM_HTTP'" (click)="connectMode = 'CUSTOM_HTTP'">Manual Custom HTTP Tool</button>
+      </div>
+
+      <!-- OpenAPI Spec Loader -->
+      <div class="section-box" *ngIf="connectMode === 'OPENAPI'">
+        <div class="spec-tabs">
+          <button [class.active]="specInputMode === 'URL'" (click)="specInputMode = 'URL'">From URL</button>
+          <button [class.active]="specInputMode === 'PASTE'" (click)="specInputMode = 'PASTE'">Paste / Upload JSON or YAML</button>
+          <label class="file-link">
+            <input type="file" accept=".json,.yaml,.yml" (change)="onSpecFileSelected($event)" hidden />
+            <mat-icon>attach_file</mat-icon> Upload file
+          </label>
+        </div>
+
+        <div class="spec-row" *ngIf="specInputMode === 'URL'">
+          <input class="ff-input" [(ngModel)]="specUrl" placeholder="https://api.acme.com/v3/api-docs or openapi.json" />
+          <button class="btn-primary" (click)="runOpenApiPreview()" [disabled]="previewLoading">
+            <mat-icon>{{ previewLoading ? 'sync' : 'search' }}</mat-icon>
+            {{ previewLoading ? 'Parsing…' : 'Preview Endpoints' }}
+          </button>
+        </div>
+
+        <div *ngIf="specInputMode === 'PASTE'">
+          <textarea class="ff-input mono" rows="6" [(ngModel)]="specContent" placeholder="Paste OpenAPI 3.x / Swagger 2.0 JSON or YAML here…"></textarea>
+          <div style="margin-top:8px;">
+            <button class="btn-primary" (click)="runOpenApiPreview()" [disabled]="previewLoading">
+              <mat-icon>{{ previewLoading ? 'sync' : 'search' }}</mat-icon>
+              {{ previewLoading ? 'Parsing…' : 'Preview Endpoints' }}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Connection Info + Auth -->
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Connection Name *</label>
+          <input class="ff-input" [(ngModel)]="connName" placeholder="e.g. Acme Orders API" />
+        </div>
+        <div class="form-group">
+          <label>Base URL * (Host locked for SSRF safety)</label>
+          <input class="ff-input mono" [(ngModel)]="connBaseUrl" placeholder="https://api.acme.com" />
+        </div>
+        <div class="form-group">
+          <label>Authentication Mode</label>
+          <select class="ff-input" [(ngModel)]="connAuthMode">
+            <option value="PASS_THROUGH">Pass-Through User Token (Recommended)</option>
+            <option value="API_KEY">Static API Key Header</option>
+            <option value="BEARER_STATIC">Static Bearer Token</option>
+            <option value="OAUTH2_CLIENT_CREDENTIALS">OAuth2 Client Credentials (M2M)</option>
+            <option value="NONE">None (Public API)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Timeout (ms)</label>
+          <input class="ff-input" type="number" [(ngModel)]="connTimeoutMs" min="1000" max="60000" />
+        </div>
+
+        <!-- Auth mode details -->
+        <ng-container *ngIf="connAuthMode === 'API_KEY'">
+          <div class="form-group">
+            <label>Header Name</label>
+            <input class="ff-input mono" [(ngModel)]="authConfig.headerName" placeholder="X-API-Key" />
+          </div>
+          <div class="form-group">
+            <label>API Key Value</label>
+            <input class="ff-input" type="password" [(ngModel)]="authConfig.apiKey" placeholder="Stored encrypted" />
+          </div>
+        </ng-container>
+
+        <div class="form-group form-group--span" *ngIf="connAuthMode === 'BEARER_STATIC'">
+          <label>Static Bearer Token</label>
+          <input class="ff-input" type="password" [(ngModel)]="authConfig.bearerToken" placeholder="Stored encrypted" />
+        </div>
+
+        <ng-container *ngIf="connAuthMode === 'OAUTH2_CLIENT_CREDENTIALS'">
+          <div class="form-group form-group--span">
+            <label>Token URL</label>
+            <input class="ff-input mono" [(ngModel)]="authConfig.tokenUrl" placeholder="https://auth.acme.com/oauth/token" />
+          </div>
+          <div class="form-group">
+            <label>Client ID</label>
+            <input class="ff-input" [(ngModel)]="authConfig.clientId" />
+          </div>
+          <div class="form-group">
+            <label>Client Secret</label>
+            <input class="ff-input" type="password" [(ngModel)]="authConfig.clientSecret" />
+          </div>
+          <div class="form-group form-group--span">
+            <label>Scopes (optional)</label>
+            <input class="ff-input" [(ngModel)]="authConfig.scope" placeholder="orders:read tickets:write" />
+          </div>
+        </ng-container>
+      </div>
+
+      <!-- OpenAPI Candidate Checklist -->
+      <div class="section-box" *ngIf="connectMode === 'OPENAPI' && preview">
+        <div class="cand-toolbar">
+          <div>
+            <strong>{{ preview.title }}</strong> v{{ preview.version }} ·
+            {{ selectedCandidateCount }} / {{ preview.totalEndpoints }} endpoints selected
+          </div>
+          <div class="cand-btns">
+            <button class="link-btn" (click)="selectCandidates('READ')">Select READ only</button>
+            <button class="link-btn" (click)="selectCandidates('ALL')">All</button>
+            <button class="link-btn" (click)="selectCandidates('NONE')">None</button>
+          </div>
+        </div>
+        <input class="ff-input" [(ngModel)]="candidateSearch" placeholder="Filter endpoints…" style="margin-bottom:10px;" />
+        <div class="cand-list">
+          <div class="cand-row" *ngFor="let t of filteredCandidates" [class.cand-row--selected]="t.selected">
+            <input type="checkbox" [(ngModel)]="t.selected" />
+            <span class="method-badge" [attr.data-method]="t.httpMethod">{{ t.httpMethod }}</span>
+            <div class="cand-row__body">
+              <div class="cand-row__top">
+                <code class="mono">{{ t.pathTemplate }}</code>
+                <span class="risk-pill" [attr.data-risk]="t.riskLevel">{{ t.riskLevel }}</span>
+              </div>
+              <input class="desc-inline" [(ngModel)]="t.description" placeholder="Tool description for the LLM" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Manual Custom HTTP Tool Form -->
+      <div class="section-box" *ngIf="connectMode === 'CUSTOM_HTTP'">
+        <div class="form-grid" style="padding:0;">
+          <div class="form-group">
+            <label>Tool Name *</label>
+            <input class="ff-input mono" [(ngModel)]="customTool.toolName" placeholder="e.g. get_order_status" />
+          </div>
+          <div class="form-group">
+            <label>HTTP Method &amp; Risk</label>
+            <div style="display:flex;gap:8px;">
+              <select class="ff-input" [(ngModel)]="customTool.httpMethod" style="width:120px;">
+                <option>GET</option><option>POST</option><option>PUT</option><option>PATCH</option><option>DELETE</option>
+              </select>
+              <select class="ff-input" [(ngModel)]="customTool.riskLevel">
+                <option value="READ">READ</option>
+                <option value="WRITE">WRITE</option>
+                <option value="CRITICAL">CRITICAL</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group form-group--span">
+            <label>Path Template *</label>
+            <input class="ff-input mono" [(ngModel)]="customTool.pathTemplate" placeholder="/orders/{orderId}" />
+          </div>
+          <div class="form-group form-group--span">
+            <label>Description * (Helps the AI know when to call this tool)</label>
+            <input class="ff-input" [(ngModel)]="customTool.description" placeholder="Look up the shipping status of a customer order by order ID." />
+          </div>
+          <div class="form-group form-group--span">
+            <label>Input JSON Schema</label>
+            <textarea class="ff-input mono" rows="5" [(ngModel)]="customTool.inputSchema"></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal__foot">
+      <button class="btn-ghost" (click)="closeConnectModal()">Cancel</button>
+      <button class="btn-primary" (click)="saveNewConnection()" [disabled]="savingConnection">
+        {{ savingConnection ? 'Saving…' : (connectMode === 'OPENAPI' ? 'Import Selected Tools' : 'Save Tool') }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ Add Tool to Existing Connection Modal ═══ -->
+<div class="modal-backdrop" *ngIf="addToolTargetConn" (click)="addToolTargetConn = null">
+  <div class="modal" (click)="$event.stopPropagation()">
+    <div class="modal__head">
+      <div>
+        <h3>Add Tool to {{ addToolTargetConn.name }}</h3>
+        <p>Base URL: {{ addToolTargetConn.baseUrl }}</p>
+      </div>
+      <button class="icon-btn" (click)="addToolTargetConn = null"><mat-icon>close</mat-icon></button>
+    </div>
+    <div class="modal__body">
+      <div class="form-grid" style="padding:0;">
+        <div class="form-group">
+          <label>Tool Name *</label>
+          <input class="ff-input mono" [(ngModel)]="customTool.toolName" placeholder="e.g. list_invoices" />
+        </div>
+        <div class="form-group">
+          <label>Method &amp; Risk</label>
+          <div style="display:flex;gap:8px;">
+            <select class="ff-input" [(ngModel)]="customTool.httpMethod" style="width:110px;">
+              <option>GET</option><option>POST</option><option>PUT</option><option>PATCH</option><option>DELETE</option>
+            </select>
+            <select class="ff-input" [(ngModel)]="customTool.riskLevel">
+              <option value="READ">READ</option><option value="WRITE">WRITE</option><option value="CRITICAL">CRITICAL</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group form-group--span">
+          <label>Path Template *</label>
+          <input class="ff-input mono" [(ngModel)]="customTool.pathTemplate" />
+        </div>
+        <div class="form-group form-group--span">
+          <label>Description *</label>
+          <input class="ff-input" [(ngModel)]="customTool.description" />
+        </div>
+        <div class="form-group form-group--span">
+          <label>Input JSON Schema</label>
+          <textarea class="ff-input mono" rows="5" [(ngModel)]="customTool.inputSchema"></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal__foot">
+      <button class="btn-ghost" (click)="addToolTargetConn = null">Cancel</button>
+      <button class="btn-primary" (click)="saveToolToExisting()">Add Tool</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ Live Tool Test Modal ═══ -->
+<div class="modal-backdrop" *ngIf="testingTool" (click)="testingTool = null">
+  <div class="modal" (click)="$event.stopPropagation()">
+    <div class="modal__head">
+      <div>
+        <h3>Test Tool: {{ testingTool.toolName }}</h3>
+        <p>{{ testingTool.httpMethod }} {{ testingTool.pathTemplate }}</p>
+      </div>
+      <button class="icon-btn" (click)="testingTool = null"><mat-icon>close</mat-icon></button>
+    </div>
+    <div class="modal__body">
+      <div class="form-group">
+        <label>Arguments (JSON)</label>
+        <textarea class="ff-input mono" rows="5" [(ngModel)]="testArgsJson"></textarea>
+      </div>
+      <div class="form-group" style="margin-top:10px;">
+        <label>Override User Token (optional, for PASS_THROUGH testing)</label>
+        <input class="ff-input" type="password" [(ngModel)]="testUserToken" placeholder="Leave blank to use your current Corvia JWT" />
+      </div>
+
+      <div class="test-result" *ngIf="testResult" [class.test-result--err]="!testResult.success">
+        <div class="test-result__head">
+          <strong>{{ testResult.success ? 'SUCCESS' : 'FAILED' }}</strong>
+          <span *ngIf="testResult.httpStatus">HTTP {{ testResult.httpStatus }}</span>
+          <span>{{ testResult.latencyMs }} ms</span>
+          <span *ngIf="testResult.truncated">(truncated)</span>
+        </div>
+        <div class="test-result__url" *ngIf="testResult.resolvedUrl">{{ testResult.httpMethod }} {{ testResult.resolvedUrl }}</div>
+        <div class="test-result__err" *ngIf="testResult.errorMessage">{{ testResult.errorMessage }}</div>
+        <pre class="test-result__body" *ngIf="testResult.responseBody">{{ testResult.responseBody }}</pre>
+      </div>
+    </div>
+    <div class="modal__foot">
+      <button class="btn-ghost" (click)="testingTool = null">Close</button>
+      <button class="btn-primary" (click)="runToolTest()" [disabled]="testRunning">
+        <mat-icon>{{ testRunning ? 'sync' : 'play_arrow' }}</mat-icon>
+        {{ testRunning ? 'Running…' : 'Run Test' }}
+      </button>
+    </div>
+  </div>
+</div>

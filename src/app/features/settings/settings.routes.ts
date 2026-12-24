@@ -80,16 +80,32 @@ export const settingsRoutes: Routes = [
                 .then(m => m.KnowledgeWorkspaceComponent),
           },
           {
-            path: 'mcp-servers',
+            path: 'tools',
             loadComponent: () =>
-              import('./mcp-servers/mcp-servers.component')
-                .then(m => m.McpServersComponent),
+              import('./external-apis/tools-and-apis-shell.component')
+                .then(m => m.ToolsAndApisShellComponent),
+            children: [
+              { path: '', redirectTo: 'mcp', pathMatch: 'full' },
+              {
+                path: 'mcp',
+                loadComponent: () =>
+                  import('./mcp-servers/mcp-servers.component')
+                    .then(m => m.McpServersComponent),
+              },
+              {
+                path: 'apis',
+                loadComponent: () =>
+                  import('./external-apis/external-apis.component')
+                    .then(m => m.ExternalApisComponent),
+              },
+            ],
           },
+          { path: 'mcp-servers', redirectTo: 'tools/mcp', pathMatch: 'full' },
         ],
       },
       // Backward-compatible redirects
       { path: 'agents', redirectTo: 'ai/agents', pathMatch: 'full' },
-      { path: 'mcp-servers', redirectTo: 'ai/mcp-servers', pathMatch: 'full' },
+      { path: 'mcp-servers', redirectTo: 'ai/tools/mcp', pathMatch: 'full' },
       { path: 'knowledge', redirectTo: 'ai/knowledge', pathMatch: 'full' },
       // ── Appearance ───────────────────────────────────────────────────────
       {

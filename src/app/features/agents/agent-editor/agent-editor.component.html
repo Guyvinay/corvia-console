@@ -144,16 +144,15 @@
     <div class="card">
       <div class="card__header">
         <div>
-          <div class="card__title">Allowed MCP Tools (Console only in V1)</div>
+          <div class="card__title">Allowed Tools (MCP &amp; External REST APIs)</div>
           <div class="card__desc">
-            Checked tools are available when logged-in users run this agent in Corvia Console.
-            Public website widgets stay RAG-only in V1 for safety.
+            Checked tools are available to authenticated callers. Anonymous <code>pk_live_</code> website widgets can <strong>only</strong> call external <code>READ</code> tools explicitly opted in under <strong>Tools &amp; APIs</strong>.
           </div>
         </div>
       </div>
       <div class="card__body">
         <div class="empty-inline" *ngIf="toolGroups.length === 0">
-          No MCP tools currently discovered. Connect servers under <strong>Settings → MCP Servers</strong>.
+          No tools discovered yet. Connect servers or import OpenAPI specs under <strong>Settings → AI Settings → Tools &amp; APIs</strong>.
         </div>
         <div class="tool-group" *ngFor="let grp of toolGroups">
           <div class="tool-group__title">{{ grp.serverName }}</div>
@@ -167,8 +166,12 @@
             >
               <mat-icon>{{ isToolSelected(tool.name) ? 'check_box' : 'check_box_outline_blank' }}</mat-icon>
               <div class="select-tile__text">
-                <div class="select-tile__title mono">{{ tool.name }}</div>
-                <div class="select-tile__sub">{{ tool.description || 'MCP tool' }}</div>
+                <div class="select-tile__title mono" style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+                  <span>{{ tool.name }}</span>
+                  <span *ngIf="tool.riskLevel" class="mini-pill" [attr.data-risk]="tool.riskLevel">{{ tool.riskLevel }}</span>
+                  <span *ngIf="tool.allowPublicInvoke" class="mini-pill mini-pill--pub">PUBLIC</span>
+                </div>
+                <div class="select-tile__sub">{{ tool.description || 'Tool' }}</div>
               </div>
             </button>
           </div>
