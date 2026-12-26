@@ -88,6 +88,9 @@
             <input type="checkbox" [checked]="conn.enabled" (change)="toggleConnection($event, conn)" />
             <span class="slider"></span>
           </label>
+          <button class="icon-btn" matTooltip="Edit Connection / Base URL" (click)="openEditConnection($event, conn)">
+            <mat-icon>edit</mat-icon>
+          </button>
           <button class="icon-btn" matTooltip="Add Custom Tool" (click)="openAddTool($event, conn)">
             <mat-icon>add</mat-icon>
           </button>
@@ -349,6 +352,93 @@
       <button class="btn-ghost" (click)="closeConnectModal()">Cancel</button>
       <button class="btn-primary" (click)="saveNewConnection()" [disabled]="savingConnection">
         {{ savingConnection ? 'Saving…' : (connectMode === 'OPENAPI' ? 'Import Selected Tools' : 'Save Tool') }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ Edit Connection / Base URL Modal ═══ -->
+<div class="modal-backdrop" *ngIf="editingConn" (click)="editingConn = null">
+  <div class="modal" (click)="$event.stopPropagation()">
+    <div class="modal__head">
+      <div>
+        <h3>Edit Connection: {{ editingConn.name }}</h3>
+        <p>Update the base URL (including any context path like <code>/dev-auth-server</code>), auth mode, or timeout.</p>
+      </div>
+      <button class="icon-btn" (click)="editingConn = null"><mat-icon>close</mat-icon></button>
+    </div>
+    <div class="modal__body">
+      <div class="form-grid" style="padding:0;">
+        <div class="form-group form-group--span">
+          <label>Connection Name *</label>
+          <input class="ff-input" [(ngModel)]="editConnForm.name" />
+        </div>
+        <div class="form-group form-group--span">
+          <label>Base URL * (prepended to every tool path)</label>
+          <input class="ff-input mono" [(ngModel)]="editConnForm.baseUrl" placeholder="http://localhost:8000/dev-auth-server" />
+          <span style="font-size:11.5px;color:var(--ff-text-tertiary);">
+            Example: <code>{{ editConnForm.baseUrl || 'http://localhost:8000/dev-auth-server' }}/api/v1/campaigns</code>
+          </span>
+        </div>
+        <div class="form-group form-group--span">
+          <label>Description</label>
+          <input class="ff-input" [(ngModel)]="editConnForm.description" />
+        </div>
+        <div class="form-group">
+          <label>Authentication Mode</label>
+          <select class="ff-input" [(ngModel)]="editConnForm.authMode">
+            <option value="PASS_THROUGH">Pass-Through User Token</option>
+            <option value="API_KEY">Static API Key Header</option>
+            <option value="BEARER_STATIC">Static Bearer Token</option>
+            <option value="OAUTH2_CLIENT_CREDENTIALS">OAuth2 Client Credentials</option>
+            <option value="NONE">None (Public API)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Timeout (ms)</label>
+          <input class="ff-input" type="number" [(ngModel)]="editConnForm.timeoutMs" min="1000" max="60000" />
+        </div>
+
+        <ng-container *ngIf="editConnForm.authMode === 'API_KEY'">
+          <div class="form-group">
+            <label>Header Name</label>
+            <input class="ff-input mono" [(ngModel)]="editConnForm.authConfig.headerName" placeholder="X-API-Key" />
+          </div>
+          <div class="form-group">
+            <label>New API Key (leave blank to keep)</label>
+            <input class="ff-input" type="password" [(ngModel)]="editConnForm.authConfig.apiKey" placeholder="••••••" />
+          </div>
+        </ng-container>
+
+        <div class="form-group form-group--span" *ngIf="editConnForm.authMode === 'BEARER_STATIC'">
+          <label>New Bearer Token (leave blank to keep)</label>
+          <input class="ff-input" type="password" [(ngModel)]="editConnForm.authConfig.bearerToken" placeholder="••••••" />
+        </div>
+
+        <ng-container *ngIf="editConnForm.authMode === 'OAUTH2_CLIENT_CREDENTIALS'">
+          <div class="form-group form-group--span">
+            <label>Token URL</label>
+            <input class="ff-input mono" [(ngModel)]="editConnForm.authConfig.tokenUrl" placeholder="https://auth.acme.com/oauth/token" />
+          </div>
+          <div class="form-group">
+            <label>Client ID</label>
+            <input class="ff-input" [(ngModel)]="editConnForm.authConfig.clientId" />
+          </div>
+          <div class="form-group">
+            <label>New Client Secret (leave blank to keep)</label>
+            <input class="ff-input" type="password" [(ngModel)]="editConnForm.authConfig.clientSecret" placeholder="••••••" />
+          </div>
+          <div class="form-group form-group--span">
+            <label>Scopes (optional)</label>
+            <input class="ff-input" [(ngModel)]="editConnForm.authConfig.scope" />
+          </div>
+        </ng-container>
+      </div>
+    </div>
+    <div class="modal__foot">
+      <button class="btn-ghost" (click)="editingConn = null">Cancel</button>
+      <button class="btn-primary" (click)="saveEditConnection()" [disabled]="savingEditConn">
+        {{ savingEditConn ? 'Saving…' : 'Save Changes' }}
       </button>
     </div>
   </div>

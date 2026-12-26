@@ -61,6 +61,19 @@ export class ExternalApisComponent implements OnInit {
   // Add Tool to existing connection modal
   addToolTargetConn: ExternalToolConnectionDto | null = null;
 
+  // Edit Connection modal (edit baseUrl, name, auth mode, timeout, etc.)
+  editingConn: ExternalToolConnectionDto | null = null;
+  editConnForm = {
+    name: '',
+    baseUrl: '',
+    description: '',
+    authMode: 'PASS_THROUGH' as ToolAuthMode,
+    authConfig: { headerName: 'X-API-Key' } as ToolAuthConfig,
+    timeoutMs: 10000,
+    maxResponseBytes: 16384,
+  };
+  savingEditConn = false;
+
   // Live Tool Test Modal
   testingTool: ExternalToolDto | null = null;
   testArgsJson = '{}';
@@ -358,6 +371,55 @@ export class ExternalApisComponent implements OnInit {
         conn.activeToolCount = conn.tools.filter(t => t.enabled).length;
       },
       error: () => this.snackBar.open('Failed to delete tool', 'Close', { duration: 2500 }),
+    });
+  }
+
+  openEditConnection(event: Event, conn: ExternalToolConnectionDto): void {
+    event.stopPropagation();
+    this.editingConn = conn;
+    this.editConnForm = {
+      name: conn.name,
+      baseUrl: conn.baseUrl,
+      description: conn.description || '',
+      authMode: (conn.authMode as ToolAuthMode) || 'PASS_THROUGH',
+      authConfig: { headerName: 'X-API-Key' },
+      timeoutMs: conn.timeoutMs || 10000,
+      maxResponseBytes: conn.maxResponseBytes || 16384,
+    };
+  }
+
+  saveEditConnection(): void {
+    if (!this.editingConn) return;
+    if (!this.editConnForm.name.trim() || !this.editConnForm.baseUrl.trim()) {
+      this.snackBar.open('Name and Base URL are required', 'Close', { duration: 2500 });
+      return;
+    }
+    const mode = this.editConnForm.authMode;
+    const hasNewSecret =
+      (mode === 'API_KEY' && !!this.editConnForm.authConfig.apiKey?.trim())
+      || (mode === 'BEARER_STATIC' && !!this.editConnForm.authConfig.bearerToken?.trim())
+      || (mode === 'OAUTH2_CLIENT_CREDENTIALS' && !!this.editConnForm.authConfig.clientSecret?.trim());
+
+    this.savingEditConn = true;
+    this.externalToolsService.updateConnection(this.editingConn.id, {
+      name: this.editConnForm.name.trim(),
+      baseUrl: this.editConnForm.baseUrl.trim().replace(/\/+$/, ''),
+      description: this.editConnForm.description.trim() || undefined,
+      authMode: mode,
+      authConfig: hasNewSecret ? this.editConnForm.authConfig : undefined,
+      timeoutMs: this.editConnForm.timeoutMs || 10000,
+      maxResponseBytes: this.editConnForm.maxResponseBytes || 16384,
+    }).subscribe({
+      next: (updated) => {
+        this.savingEditConn = false;
+        this.connections = this.connections.map(c => (c.id === updated.id ? updated : c));
+        this.editingConn = null;
+        this.snackBar.open(`Updated "${updated.name}" (${updated.baseUrl})`, 'OK', { duration: 2800 });
+      },
+      error: (err) => {
+        this.savingEditConn = false;
+        this.snackBar.open(err?.error?.message || 'Failed to update connection', 'Close', { duration: 3500 });
+      },
     });
   }
 
