@@ -37,6 +37,7 @@ export class EmbedChatComponent implements OnInit, OnDestroy, AfterViewChecked {
   sessionToken: string | null = null;
   parentOrigin = '*';
   inlineMode = false;
+  expanded = false;
 
   externalUserId: string | null = null;
   externalUserLabel: string | null = null;
@@ -185,6 +186,11 @@ export class EmbedChatComponent implements OnInit, OnDestroy, AfterViewChecked {
 
   closeWidget(): void {
     this.postToParent('close', {});
+  }
+
+  toggleExpand(): void {
+    this.expanded = !this.expanded;
+    this.postToParent('resize', { expanded: this.expanded });
   }
 
   stopStreaming(): void {

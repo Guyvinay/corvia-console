@@ -11,6 +11,15 @@
       <button type="button" class="hdr-btn" (click)="newChat()" title="New conversation">
         <mat-icon>refresh</mat-icon>
       </button>
+      <button
+        *ngIf="!inlineMode"
+        type="button"
+        class="hdr-btn hdr-btn--expand"
+        (click)="toggleExpand()"
+        [title]="expanded ? 'Restore size' : 'Expand panel'"
+      >
+        <mat-icon>{{ expanded ? 'close_fullscreen' : 'open_in_full' }}</mat-icon>
+      </button>
       <button *ngIf="!inlineMode" type="button" class="hdr-btn" (click)="closeWidget()" title="Close">
         <mat-icon>close</mat-icon>
       </button>
