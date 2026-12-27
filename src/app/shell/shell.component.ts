@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { SidebarComponent } from './sidebar/sidebar.component';
 import { ThemeService } from '../core/services/theme.service';
+import { AuthService } from '../core/services/auth.service';
 
 @Component({
   selector: 'app-shell',
@@ -24,10 +25,15 @@ import { ThemeService } from '../core/services/theme.service';
   `],
 })
 export class ShellComponent implements OnInit {
-  constructor(private themeService: ThemeService) {}
+  constructor(
+    private themeService: ThemeService,
+    private authService: AuthService,
+  ) {}
 
   ngOnInit(): void {
     // Load and apply tenant theme as soon as the authenticated shell mounts
     this.themeService.init();
+    // Hand the logged-in user's live token getter to the embedded Corvia widget for testing
+    this.authService.syncWidgetUser();
   }
 }

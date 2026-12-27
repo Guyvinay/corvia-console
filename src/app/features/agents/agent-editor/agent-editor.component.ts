@@ -349,10 +349,11 @@ export class AgentEditorComponent implements OnInit {
 
   get embedSnippet(): string {
     const scriptUrl = this.agentsService.getWidgetScriptUrl();
+    const embedBase = window.location.origin;
     const keyPlaceholder = this.revealedKey && this.revealedKey.keyType === 'PUBLISHABLE'
       ? this.revealedKey.rawKey
       : (this.keys.find(k => k.keyType === 'PUBLISHABLE')?.keyPrefix || 'pk_live_YOUR_KEY');
-    return `<script\n  src="${scriptUrl}"\n  data-agent="${this.slug || 'your-agent-slug'}"\n  data-key="${keyPlaceholder}">\n</script>`;
+    return `<script\n  src="${scriptUrl}"\n  data-agent="${this.slug || 'your-agent-slug'}"\n  data-key="${keyPlaceholder}"\n  data-embed-base="${embedBase}">\n</script>`;
   }
 
   copyText(value: string, label: string): void {

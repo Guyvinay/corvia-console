@@ -220,8 +220,25 @@
               <button class="btn-ghost" (click)="copyText(embedSnippet, 'Embed snippet')">
                 <mat-icon>content_copy</mat-icon> Copy Snippet
               </button>
-              <span class="hint">Remember to click <strong>Save Changes</strong> after editing appearance or origins.</span>
+              <span class="hint">Opens Corvia's full Angular <code>/embed/{{ slug || 'agent' }}</code> UI inside a sandboxed iframe. Add <code>data-container="#selector"</code> for inline mode.</span>
             </div>
+            <details style="margin-top:12px;">
+              <summary style="cursor:pointer;font-size:12.5px;font-weight:500;color:var(--ff-accent);">
+                Authenticated portal integration (no Corvia accounts required)
+              </summary>
+              <pre class="snippet-box" style="margin-top:8px;"><code>// 1. From your backend (using SECRET sk_live_ key):
+POST /api/v1/public/agents/{{ slug || 'your-agent' }}/embed-session
+Header: X-Agent-Key: sk_live_YOUR_SECRET_KEY
+Body:   &#123; "externalUserId": "usr_42", "externalUserLabel": "alice&#64;acme.com" &#125;
+
+// 2. In your frontend after login:
+window.CorviaWidget.setUser(&#123;
+  id: 'usr_42',
+  label: 'alice&#64;acme.com',
+  sessionToken: 'ces_...',                // from step 1
+  getToken: () =&gt; auth.getAccessToken()   // live JWT for PASS_THROUGH API tools
+&#125;);</code></pre>
+            </details>
           </div>
         </div>
 

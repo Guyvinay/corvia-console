@@ -94,7 +94,10 @@ export class AuthService {
             })),
           ),
         ),
-        tap((res) => this.setUser(res.user)),
+        tap((res) => {
+          this.setUser(res.user);
+          this.syncWidgetUser(res.user);
+        }),
       );
   }
 
@@ -122,7 +125,10 @@ export class AuthService {
             })),
           ),
         ),
-        tap((res) => this.setUser(res.user)),
+        tap((res) => {
+          this.setUser(res.user);
+          this.syncWidgetUser(res.user);
+        }),
         catchError((err) => {
           this.logout();
           return throwError(() => err);
@@ -146,6 +152,28 @@ export class AuthService {
     localStorage.setItem(REFRESH_KEY, res.refreshToken);
     localStorage.setItem(USER_KEY, JSON.stringify(res.user));
     this._currentUser$.next(res.user);
+    this.syncWidgetUser(res.user);
+  }
+
+  /**
+   * Passes the logged-in user's identity & live token getter to the embedded Corvia widget
+   * (same exact integration a client portal uses — zero Corvia-specific magic).
+   */
+  syncWidgetUser(user: AuthUser = this.currentUser): void {
+    if (!this.isLoggedIn || !user?.id) return;
+    const apply = (retriesLeft: number) => {
+      const widget = (window as any).CorviaWidget;
+      if (widget && typeof widget.setUser === 'function') {
+        widget.setUser({
+          id: String(user.id),
+          label: user.email || user.name || String(user.id),
+          getToken: () => this.getToken(),
+        });
+      } else if (retriesLeft > 0) {
+        setTimeout(() => apply(retriesLeft - 1), 250);
+      }
+    };
+    apply(20);
   }
 
   // ── Token helpers ──────────────────────────────────────────────────────────
@@ -162,6 +190,7 @@ export class AuthService {
     localStorage.removeItem(REFRESH_KEY);
     localStorage.removeItem(USER_KEY);
     this._currentUser$.next(this.emptyUser);
+    (window as any).CorviaWidget?.clearUser?.();
     this.router.navigate(["/auth/login"]);
   }
 

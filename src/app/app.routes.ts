@@ -14,6 +14,12 @@ export const routes: Routes = [
         .then(m => m.PublicBioPageComponent),
   },
   {
+    path: 'embed/:slug',
+    loadComponent: () =>
+      import('./features/embed/embed-chat.component')
+        .then(m => m.EmbedChatComponent),
+  },
+  {
     path: 'auth/callback',
     loadComponent: () =>
       import('./features/auth/ouauth-callback/oauth-callback.component')

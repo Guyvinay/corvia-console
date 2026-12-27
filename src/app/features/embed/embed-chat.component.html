@@ -1,0 +1,95 @@
+<div class="embed-shell">
+  <!-- Branded Header -->
+  <header class="embed-header" [style.background]="config.primaryColor || '#4338ca'">
+    <div class="embed-header__info">
+      <div class="embed-header__title">{{ config.title || 'AI Assistant' }}</div>
+      <div class="embed-header__sub">
+        {{ externalUserLabel ? externalUserLabel : (config.subtitle || 'Powered by Corvia') }}
+      </div>
+    </div>
+    <div class="embed-header__actions">
+      <button type="button" class="hdr-btn" (click)="newChat()" title="New conversation">
+        <mat-icon>refresh</mat-icon>
+      </button>
+      <button *ngIf="!inlineMode" type="button" class="hdr-btn" (click)="closeWidget()" title="Close">
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+  </header>
+
+  <div class="embed-banner" *ngIf="configError">
+    <mat-icon>error_outline</mat-icon>
+    <span>{{ configError }}</span>
+  </div>
+
+  <!-- Messages (reuses existing MarkdownPipe + ToolIndicatorComponent!) -->
+  <div class="embed-messages" #messagesEl>
+    <div
+      *ngFor="let msg of messages; trackBy: trackById"
+      class="e-row"
+      [class.e-row--user]="msg.role === 'USER'"
+      [class.e-row--error]="msg.role === 'ERROR'"
+    >
+      <div *ngIf="msg.role === 'ASSISTANT' && msg.toolCalls.length > 0" class="e-tools">
+        <app-tool-indicator [toolCalls]="msg.toolCalls" [isStreaming]="msg.streaming"></app-tool-indicator>
+      </div>
+
+      <div
+        class="e-bubble"
+        [class.e-bubble--user]="msg.role === 'USER'"
+        [class.e-bubble--bot]="msg.role === 'ASSISTANT'"
+        [class.e-bubble--err]="msg.role === 'ERROR'"
+        [style.background]="msg.role === 'USER' ? (config.primaryColor || '#4338ca') : null"
+      >
+        <ng-container *ngIf="msg.role === 'ASSISTANT'; else plainText">
+          <div *ngIf="msg.content" class="markdown-body" [innerHTML]="msg.content | markdown"></div>
+          <span *ngIf="msg.streaming && !msg.content" class="e-typing">
+            <span class="e-dot"></span><span class="e-dot"></span><span class="e-dot"></span>
+          </span>
+        </ng-container>
+        <ng-template #plainText>{{ msg.content }}</ng-template>
+
+        <div *ngIf="config.showCitations && msg.citations.length > 0" class="e-cites">
+          <span *ngFor="let c of msg.citations" class="e-cite" [title]="c.snippet">
+            📄 {{ c.filename || c.title }}
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Composer -->
+  <form class="embed-composer" (ngSubmit)="send()">
+    <input
+      type="text"
+      class="embed-input"
+      [(ngModel)]="inputText"
+      name="message"
+      [placeholder]="config.placeholder || 'Ask a question...'"
+      [disabled]="streaming"
+      (keydown)="onKeydown($event)"
+      autocomplete="off"
+    />
+    <button
+      *ngIf="!streaming"
+      type="submit"
+      class="embed-send"
+      [style.background]="config.primaryColor || '#4338ca'"
+      [disabled]="!inputText.trim()"
+      title="Send"
+    >
+      <mat-icon>arrow_upward</mat-icon>
+    </button>
+    <button
+      *ngIf="streaming"
+      type="button"
+      class="embed-send embed-send--stop"
+      (click)="stopStreaming()"
+      title="Stop"
+    >
+      <mat-icon>stop</mat-icon>
+    </button>
+  </form>
+
+  <div class="embed-footer">Powered by Corvia</div>
+</div>
