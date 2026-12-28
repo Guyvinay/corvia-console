@@ -1,11 +1,13 @@
 // ─── Profile ─────────────────────────────────────────────────────────────────
 
 export interface RoleInfoDTO {
-  roleId: number;
+  roleId: string;
+  roleCode?: string;
   roleName: string;
   description?: string;
   isActive?: boolean;
   isAdmin?: boolean;
+  systemRole?: boolean;
   tenantId?: string;
 }
 
@@ -83,7 +85,7 @@ export interface TenantMember {
   userId?: string;
   name: string;
   email: string;
-  roles?: number[];
+  roles?: string[];
   status?: MemberStatus;
   isActive?: boolean;
   avatarUrl?: string;
@@ -102,17 +104,20 @@ export interface UpdateMemberRoleRequest {
 // ─── Roles & Permissions ─────────────────────────────────────────────────────
 
 export interface Role {
-  id: number;
-  roleId?: number;
+  id: string;
+  roleId?: string;
+  roleCode?: string;
   name: string;
   description: string;
   isSystem: boolean;
+  systemRole?: boolean;
   memberCount: number;
   permissions: string[];
   createdAt: string;
 }
 
 export interface CreateRoleRequest {
+  roleCode?: string;
   name: string;
   description: string;
 }
@@ -124,12 +129,14 @@ export interface UpdateRolePermissionsRequest {
 // ─── Security / Sessions ─────────────────────────────────────────────────────
 
 export interface ActiveSession {
+  sessionId?: string;
   jti: string;
   deviceName: string;
   userAgent?: string;
   ipAddress: string;
   createdAt: number | string;
   lastActiveAt: number | string;
+  expiresAt?: number | string;
   currentSession: boolean;
 }
 

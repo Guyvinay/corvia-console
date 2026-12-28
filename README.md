@@ -41,10 +41,10 @@ Configure backend service URLs and Firebase config in `src/environments/environm
 ```ts
 export const environment = {
   production: false,
-  authUrl: 'http://localhost:8000/dev-auth-server',
-  emailUrl: 'http://localhost:8003/dev-email-server',
-  aiUrl: 'http://localhost:8006/dev-ai-server',
-  linksUrl: 'http://localhost:8007/dev-url-shortner',
+  authUrl: 'http://localhost:8080/dev-auth-server',
+  emailUrl: 'http://localhost:8082/dev-email-server',
+  aiUrl: 'http://localhost:8081/dev-ai-server',
+  linksUrl: 'http://localhost:8083/dev-url-shortner',
 };
 ```
 
@@ -67,7 +67,7 @@ npm run build
 
 ```bash
 docker build -t corvia-console:latest .
-docker run -p 8080:80 corvia-console:latest
+docker run -p 4200:80 corvia-console:latest
 ```
 
 ---

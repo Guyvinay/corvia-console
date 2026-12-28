@@ -33,4 +33,4 @@ CMD ["nginx", "-g", "daemon off;"]
 
 
 # docker build -t corvia-console:latest .
-# docker run -p 8080:80 corvia-console:latest
+# docker run -p 4200:80 corvia-console:latest

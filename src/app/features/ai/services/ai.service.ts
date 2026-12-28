@@ -31,7 +31,7 @@ export class AiService {
     return this.http.get<AiModelOption[]>(`${this.base}/assistant/models`);
   }
 
-  listConversations(id: number): Observable<AiConversation[]> {
+  listConversations(id: number | string): Observable<AiConversation[]> {
     return this.http.get<AiConversation[]>(`${this.base}/assistant/conversations/${id}`);
   }
 

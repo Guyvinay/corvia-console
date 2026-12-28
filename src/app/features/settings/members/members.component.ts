@@ -16,7 +16,7 @@ import { AuthUser } from '../../../core/models/auth.models';
 
 interface MemberWithRoleDetails extends TenantMember {
   assignedRoles: Role[];
-  assignedRoleIds: number[];
+  assignedRoleIds: string[];
 }
 
 @Component({
@@ -60,7 +60,7 @@ export class MembersComponent implements OnInit {
   // ── Member Drawer State ──────────────────────────────────────────────────
   selectedMember: MemberWithRoleDetails | null = null;
   drawerOpen = false;
-  selectedRoleIdsMap: Record<number, boolean> = {};
+  selectedRoleIdsMap: Record<string, boolean> = {};
   savingRoles = false;
   activeDrawerTab: 'roles' | 'details' | 'actions' = 'roles';
 
@@ -159,7 +159,7 @@ export class MembersComponent implements OnInit {
     return this.userGroups.filter(g => (g.memberUserIds || []).includes(memberId));
   }
 
-  getRoleId(role: Role): number {
+  getRoleId(role: Role): string {
     return role.roleId ?? role.id;
   }
 
@@ -320,7 +320,7 @@ export class MembersComponent implements OnInit {
     this.selectedMember = null;
   }
 
-  toggleRoleSelection(roleId: number): void {
+  toggleRoleSelection(roleId: string): void {
     this.selectedRoleIdsMap[roleId] = !this.selectedRoleIdsMap[roleId];
   }
 
@@ -328,8 +328,7 @@ export class MembersComponent implements OnInit {
     if (!this.selectedMember || this.savingRoles) return;
 
     const selectedIds = Object.keys(this.selectedRoleIdsMap)
-      .filter(id => this.selectedRoleIdsMap[+id])
-      .map(id => +id);
+      .filter(id => this.selectedRoleIdsMap[id]);
 
     this.savingRoles = true;
     const tenantId = this.currentUser?.tenant?.tenantId ?? 'public';

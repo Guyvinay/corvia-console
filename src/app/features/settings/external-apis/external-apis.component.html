@@ -375,9 +375,9 @@
         </div>
         <div class="form-group form-group--span">
           <label>Base URL * (prepended to every tool path)</label>
-          <input class="ff-input mono" [(ngModel)]="editConnForm.baseUrl" placeholder="http://localhost:8000/dev-auth-server" />
+          <input class="ff-input mono" [(ngModel)]="editConnForm.baseUrl" placeholder="http://localhost:8080/dev-auth-server" />
           <span style="font-size:11.5px;color:var(--ff-text-tertiary);">
-            Example: <code>{{ editConnForm.baseUrl || 'http://localhost:8000/dev-auth-server' }}/api/v1/campaigns</code>
+            Example: <code>{{ editConnForm.baseUrl || 'http://localhost:8080/dev-auth-server' }}/api/v1/campaigns</code>
           </span>
         </div>
         <div class="form-group form-group--span">

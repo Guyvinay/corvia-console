@@ -12,11 +12,14 @@ export interface AuthResponse {
 }
 
 export interface AuthUser {
-  id: number;
+  id: number | string;
   email: string;
   name: string;
   avatarUrl?: string;
-  role: 'ADMIN' | 'MEMBER' | 'VIEWER';
+  role?: 'SUPER_ADMIN' | 'TENANT_ADMIN' | 'ADMIN' | 'MEMBER' | 'VIEWER' | 'USER';
+  roleCode?: 'SUPER_ADMIN' | 'TENANT_ADMIN' | 'USER' | string;
+  admin?: boolean;
+  superAdmin?: boolean;
   active: boolean;
   createdAt: number;
   updatedAt: number;
@@ -25,11 +28,13 @@ export interface AuthUser {
 }
 
 export interface UserRole {
-  roleId: number;
+  roleId: string;
+  roleCode?: string;
   roleName: string;
   description: string;
   active: boolean;
   admin: boolean;
+  systemRole?: boolean;
   tenantId: string;
 }
 

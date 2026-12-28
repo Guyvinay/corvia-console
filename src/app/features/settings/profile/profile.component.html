@@ -176,9 +176,9 @@
               </div>
 
               <div class="session-action">
-                <button type="button" class="revoke-btn" *ngIf="!s.currentSession" (click)="revokeSession(s.jti)" [disabled]="revokingJti === s.jti">
-                  <mat-icon *ngIf="revokingJti === s.jti" class="spin">sync</mat-icon>
-                  <span *ngIf="revokingJti !== s.jti">Revoke</span>
+                <button type="button" class="revoke-btn" *ngIf="!s.currentSession" (click)="revokeSession(s.sessionId ?? s.jti)" [disabled]="revokingJti === (s.sessionId ?? s.jti)">
+                  <mat-icon *ngIf="revokingJti === (s.sessionId ?? s.jti)" class="spin">sync</mat-icon>
+                  <span *ngIf="revokingJti !== (s.sessionId ?? s.jti)">Revoke</span>
                 </button>
                 <span *ngIf="s.currentSession" class="active-pulse-dot" title="Active Now"></span>
               </div>

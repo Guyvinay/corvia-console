@@ -54,8 +54,24 @@ export class AuthService {
     return this._currentUser$.value;
   }
 
+  get isSuperAdmin(): boolean {
+    const u = this.currentUser;
+    const isPublic = (u?.tenant?.tenantId ?? 'public').toLowerCase() === 'public';
+    if (!isPublic) return false;
+    if (u?.superAdmin === true || u?.roleCode === 'SUPER_ADMIN') return true;
+    return u?.roles?.some(r => r.active && r.roleCode === 'SUPER_ADMIN') ?? false;
+  }
+
   get isAdmin(): boolean {
-    return this.currentUser?.roles?.some(role => role.active && role.admin) ?? false;
+    const u = this.currentUser;
+    if (u?.admin === true || this.isSuperAdmin) return true;
+    return u?.roles?.some(role => role.active && role.admin) ?? false;
+  }
+
+  get effectiveDashboardRole(): 'SUPER_ADMIN' | 'TENANT_ADMIN' | 'USER' {
+    if (this.isSuperAdmin) return 'SUPER_ADMIN';
+    if (this.isAdmin) return 'TENANT_ADMIN';
+    return 'USER';
   }
 
   get isLoggedIn(): boolean {
@@ -186,6 +202,12 @@ export class AuthService {
   }
 
   logout(): void {
+    const token = this.getToken();
+    if (token) {
+      this.http.post(`${this.base}/logout`, {}, {
+        headers: new HttpHeaders({ Authorization: `Bearer ${token}` }),
+      }).pipe(catchError(() => EMPTY)).subscribe();
+    }
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(REFRESH_KEY);
     localStorage.removeItem(USER_KEY);

@@ -59,7 +59,7 @@ export class AgentEditorComponent implements OnInit {
   collectionIds: string[] = [];
   allowedTools: string[] = [];
   allowPublicEmbed = true;
-  allowedOrigins: string[] = ['http://localhost:4200', 'http://localhost:8006'];
+  allowedOrigins: string[] = ['http://localhost:4200', 'http://localhost:8081'];
   newOrigin = '';
   widgetConfig: WidgetConfig = { ...DEFAULT_WIDGET_CONFIG };
   status: 'ACTIVE' | 'PAUSED' = 'ACTIVE';

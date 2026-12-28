@@ -46,7 +46,7 @@ export interface PrivilegeAssignmentRequest {
 }
 
 export interface BulkPrivilegeUpdateRequest {
-  roleId: number;
+  roleId: string;
   toAssign: PrivilegeAssignmentRequest[];
   toRemove: string[]; // UUIDs
 }
@@ -138,7 +138,7 @@ export class SettingsService {
     password: string;
     name: string;
     isActive: boolean;
-    roles: number[]
+    roles: string[]
   }) {
     return this.http.post<any>(this.authUsersUlr, payload);
   }
@@ -149,7 +149,7 @@ export class SettingsService {
     name: string;
     isActive: boolean;
     tenantId: string;
-    roles: number[]
+    roles: string[]
   }) {
     return this.http.post<any>(`${this.authUsersUlr}/public`, payload);
   }
@@ -175,7 +175,7 @@ export class SettingsService {
     return this.http.get<any[]>(`${environment.authUrl}/api/role-mappings/user/${userId}`);
   }
 
-  syncUserRoles(userId: string, tenantId: string, roleIds: number[]): Observable<any[]> {
+  syncUserRoles(userId: string, tenantId: string, roleIds: string[]): Observable<any[]> {
     const tId = tenantId || 'public';
     return this.http.put<any[]>(`${environment.authUrl}/api/role-mappings/user/${userId}/tenant/${tId}/sync`, roleIds);
   }
@@ -184,7 +184,7 @@ export class SettingsService {
     return this.http.post<Role>(this.base, role);
   }
 
-  deleteRole(roleId: number): Observable<void> {
+  deleteRole(roleId: string): Observable<void> {
     return this.http.delete<void>(`${this.base}/${roleId}`);
   }
   /** ── Privileges ── */
@@ -195,14 +195,13 @@ export class SettingsService {
   }
 
   /** Privileges assigned to a role */
-  getPrivilegesForRole(roleId: number): Observable<UserPrivilegeDTO[]> {
+  getPrivilegesForRole(roleId: string): Observable<UserPrivilegeDTO[]> {
     return this.http.get<UserPrivilegeDTO[]>(`${this.base}/${roleId}/privileges`);
   }
 
   /** Bulk assign/remove privileges for a role */
-  /** Bulk assign/remove privileges for a role */
   updateRolePermissions(
-    roleId: number,
+    roleId: string,
     payload: { permissions: string[] },
     existingPrivileges: UserPrivilegeDTO[] = []
   ): Observable<string> {
