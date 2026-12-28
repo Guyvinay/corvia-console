@@ -3,14 +3,27 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, forkJoin, map, catchError, of, switchMap } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import {
+  AgentPerformanceItem,
   AiDashboardSummary,
+  AiKpiSummary,
+  BreakdownItem,
+  DashboardConfigResponse,
   DashboardRange,
   DashboardRole,
   DashboardSummary,
+  ModelUsageItem,
+  MyStatsWidgetData,
+  PagedTenantLeaderboard,
+  RagHealthSummary,
+  RecentErrorItem,
   RecentMessage,
   RecentNotification,
   TenantLeaderboardItem,
+  TenantOption,
+  TimeSeriesPoint,
+  ToolHealthSummary,
   UserWorkspaceResponse,
+  WidgetPrefInput,
 } from '../dashboard.models';
 
 import { EmailSenderService } from '../../email-sender/services/email-sender.service';
@@ -19,6 +32,7 @@ import { NotificationListResponse } from '../../notification-center/notification
 
 @Injectable({ providedIn: 'root' })
 export class DashboardService {
+  private readonly configBase = `${environment.authUrl}/api/v1/dashboard`;
   private readonly aiBase = `${environment.aiUrl}/api/v1/dashboard`;
 
   constructor(
@@ -27,23 +41,118 @@ export class DashboardService {
     private linkService: UrlShortenerService,
   ) {}
 
-  // ── AI-First Command Dashboard Endpoints ──────────────────────────────────
+  // ── Identity & Configurable Widget Layout ─────────────────────────────────
 
   getDashboardRole(): Observable<{ role: DashboardRole }> {
     return this.http.get<{ role: DashboardRole }>(`${this.aiBase}/role`);
   }
 
+  getConfig(): Observable<DashboardConfigResponse> {
+    return this.http.get<DashboardConfigResponse>(`${this.configBase}/config`);
+  }
+
+  saveMyConfig(widgets: WidgetPrefInput[]): Observable<DashboardConfigResponse> {
+    return this.http.put<DashboardConfigResponse>(`${this.configBase}/config/me`, { widgets });
+  }
+
+  resetMyConfig(): Observable<DashboardConfigResponse> {
+    return this.http.delete<DashboardConfigResponse>(`${this.configBase}/config/me`);
+  }
+
+  getRoleConfig(roleCode: string): Observable<DashboardConfigResponse> {
+    return this.http.get<DashboardConfigResponse>(`${this.configBase}/config/roles/${encodeURIComponent(roleCode)}`);
+  }
+
+  saveRoleConfig(roleCode: string, widgets: WidgetPrefInput[]): Observable<DashboardConfigResponse> {
+    return this.http.put<DashboardConfigResponse>(`${this.configBase}/config/roles/${encodeURIComponent(roleCode)}`, { widgets });
+  }
+
+  resetRoleConfig(roleCode: string): Observable<DashboardConfigResponse> {
+    return this.http.delete<DashboardConfigResponse>(`${this.configBase}/config/roles/${encodeURIComponent(roleCode)}`);
+  }
+
+  // ── Scalable Widget-by-Widget Endpoints ───────────────────────────────────
+
+  getTenantOptions(): Observable<TenantOption[]> {
+    return this.http.get<TenantOption[]>(`${this.aiBase}/tenants/options`);
+  }
+
+  getKpisWidget(range: DashboardRange, tenantSchema?: string): Observable<AiKpiSummary> {
+    return this.http.get<AiKpiSummary>(`${this.aiBase}/widgets/kpis`, { params: this.buildParams(range, tenantSchema) });
+  }
+
+  getTrendWidget(range: DashboardRange, tenantSchema?: string): Observable<TimeSeriesPoint[]> {
+    return this.http.get<TimeSeriesPoint[]>(`${this.aiBase}/widgets/trend`, { params: this.buildParams(range, tenantSchema) });
+  }
+
+  getSourcesWidget(range: DashboardRange, tenantSchema?: string): Observable<BreakdownItem[]> {
+    return this.http.get<BreakdownItem[]>(`${this.aiBase}/widgets/sources`, { params: this.buildParams(range, tenantSchema) });
+  }
+
+  getModelsWidget(range: DashboardRange, tenantSchema?: string, limit = 6): Observable<ModelUsageItem[]> {
+    return this.http.get<ModelUsageItem[]>(`${this.aiBase}/widgets/models`, {
+      params: this.buildParams(range, tenantSchema).set('limit', String(limit)),
+    });
+  }
+
+  getAgentsWidget(range: DashboardRange, tenantSchema?: string, limit = 8): Observable<AgentPerformanceItem[]> {
+    return this.http.get<AgentPerformanceItem[]>(`${this.aiBase}/widgets/agents`, {
+      params: this.buildParams(range, tenantSchema).set('limit', String(limit)),
+    });
+  }
+
+  getToolHealthWidget(range: DashboardRange, tenantSchema?: string): Observable<ToolHealthSummary> {
+    return this.http.get<ToolHealthSummary>(`${this.aiBase}/widgets/tool-health`, {
+      params: this.buildParams(range, tenantSchema),
+    });
+  }
+
+  getRagHealthWidget(tenantSchema?: string): Observable<RagHealthSummary> {
+    let params = new HttpParams();
+    if (tenantSchema && tenantSchema.trim()) params = params.set('tenantSchema', tenantSchema.trim());
+    return this.http.get<RagHealthSummary>(`${this.aiBase}/widgets/rag-health`, { params });
+  }
+
+  getRecentErrorsWidget(range: DashboardRange, tenantSchema?: string, limit = 8): Observable<RecentErrorItem[]> {
+    return this.http.get<RecentErrorItem[]>(`${this.aiBase}/widgets/recent-errors`, {
+      params: this.buildParams(range, tenantSchema).set('limit', String(limit)),
+    });
+  }
+
+  getTenantsWidget(range: DashboardRange, page = 0, size = 10): Observable<PagedTenantLeaderboard> {
+    const params = new HttpParams()
+      .set('range', range)
+      .set('page', String(page))
+      .set('size', String(size));
+    return this.http.get<PagedTenantLeaderboard>(`${this.aiBase}/widgets/tenants`, { params });
+  }
+
+  getMyAgentsWidget(limit = 6): Observable<UserWorkspaceResponse['availableAgents']> {
+    return this.http.get<UserWorkspaceResponse['availableAgents']>(`${this.aiBase}/widgets/my-agents`, {
+      params: new HttpParams().set('limit', String(limit)),
+    });
+  }
+
+  getMyConversationsWidget(limit = 5): Observable<UserWorkspaceResponse['recentConversations']> {
+    return this.http.get<UserWorkspaceResponse['recentConversations']>(`${this.aiBase}/widgets/my-conversations`, {
+      params: new HttpParams().set('limit', String(limit)),
+    });
+  }
+
+  getMyStatsWidget(range: DashboardRange = '7d'): Observable<MyStatsWidgetData> {
+    return this.http.get<MyStatsWidgetData>(`${this.aiBase}/widgets/my-stats`, {
+      params: new HttpParams().set('range', range),
+    });
+  }
+
+  // ── Legacy endpoints (kept for compatibility) ─────────────────────────────
+
   getAiSummary(range: DashboardRange = '7d', tenantSchema?: string): Observable<AiDashboardSummary> {
-    let params = new HttpParams().set('range', range);
-    if (tenantSchema && tenantSchema.trim()) {
-      params = params.set('tenantSchema', tenantSchema.trim());
-    }
-    return this.http.get<AiDashboardSummary>(`${this.aiBase}/summary`, { params });
+    return this.http.get<AiDashboardSummary>(`${this.aiBase}/summary`, { params: this.buildParams(range, tenantSchema) });
   }
 
   getTenantLeaderboard(range: DashboardRange = '7d'): Observable<TenantLeaderboardItem[]> {
-    const params = new HttpParams().set('range', range);
-    return this.http.get<TenantLeaderboardItem[]>(`${this.aiBase}/tenants`, { params });
+    return this.http.get<TenantLeaderboardItem[]>(`${this.aiBase}/tenants`, { params: new HttpParams().set('range', range) });
   }
 
   getUserWorkspace(): Observable<UserWorkspaceResponse> {
@@ -84,8 +193,6 @@ export class DashboardService {
     );
   }
 
-  // ── Messages ──────────────────────────────────────────────────────────────
-
   getRecentMessages(currentUserEmail: string): Observable<RecentMessage[]> {
     return this.http
       .get<string[]>(`${environment.emailUrl}/api/chat/conversations`, {
@@ -123,8 +230,6 @@ export class DashboardService {
       );
   }
 
-  // ── Notifications ─────────────────────────────────────────────────────────
-
   getRecentNotifications(size = 8): Observable<RecentNotification[]> {
     return this.http
       .get<NotificationListResponse>(
@@ -144,5 +249,13 @@ export class DashboardService {
         ),
         catchError(() => of([])),
       );
+  }
+
+  private buildParams(range: DashboardRange, tenantSchema?: string): HttpParams {
+    let params = new HttpParams().set('range', range);
+    if (tenantSchema && tenantSchema.trim()) {
+      params = params.set('tenantSchema', tenantSchema.trim());
+    }
+    return params;
   }
 }

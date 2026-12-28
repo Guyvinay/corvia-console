@@ -71,6 +71,8 @@
 
 .e-bubble {
   max-width: 88%;
+  min-width: 0;
+  overflow: hidden;
   padding: 9px 13px;
   border-radius: 14px;
   font-size: 13.5px;
@@ -110,12 +112,17 @@
     color: #e2e8f0;
     padding: 10px 12px;
     border-radius: 8px;
+    max-width: 100%;
     overflow-x: auto;
     margin: 6px 0;
-    code { background: transparent; padding: 0; color: inherit; }
+    white-space: pre;
+    word-break: normal;
+    code { background: transparent; padding: 0; color: inherit; white-space: pre; }
   }
   ::ng-deep table {
-    width: 100%;
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
     border-collapse: collapse;
     font-size: 12px;
     margin: 6px 0;

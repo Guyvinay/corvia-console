@@ -2,6 +2,69 @@
 
 export type DashboardRole = 'SUPER_ADMIN' | 'TENANT_ADMIN' | 'USER';
 export type DashboardRange = '24h' | '7d' | '30d' | '90d';
+export type WidgetConfigSource = 'USER' | 'ROLE' | 'DEFAULT';
+
+export interface DashboardConfigResponse {
+  role: string;
+  tenantSchema: string;
+  source: WidgetConfigSource;
+  roleCodes: string[];
+  widgets: WidgetItemDto[];
+  catalog: WidgetCatalogItemDto[];
+}
+
+export interface WidgetItemDto {
+  widgetKey: string;
+  title: string;
+  description: string;
+  category: string;
+  enabled: boolean;
+  sortOrder: number;
+  colSpan: 1 | 2;
+  rangeSensitive: boolean;
+  settingsJson: string;
+}
+
+export interface WidgetCatalogItemDto {
+  widgetKey: string;
+  title: string;
+  description: string;
+  category: string;
+  defaultColSpan: 1 | 2;
+  rangeSensitive: boolean;
+  allowedRoles: string[];
+}
+
+export interface WidgetPrefInput {
+  widgetKey: string;
+  enabled: boolean;
+  sortOrder: number;
+  colSpan: 1 | 2;
+  settingsJson?: string;
+}
+
+export interface WidgetState<T = any> {
+  loading: boolean;
+  error: string | null;
+  data: T | null;
+}
+
+export interface PagedTenantLeaderboard {
+  items: TenantLeaderboardItem[];
+  totalElements: number;
+  page: number;
+  size: number;
+}
+
+export interface MyStatsWidgetData {
+  totalChats: number;
+  chatsInRange: number;
+  messagesSent: number;
+  totalTokens: number;
+  availableAgents: number;
+  ragDocsAccessible: number;
+  activitySeries: { label: string; count: number }[];
+}
 
 export interface AiDashboardSummary {
   role: DashboardRole;
