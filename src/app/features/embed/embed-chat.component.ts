@@ -6,9 +6,12 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
+import { Subject } from 'rxjs';
+import { takeUntil } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { MarkdownPipe } from '../../core/pipes/markdown.pipe';
 import { ToolIndicatorComponent } from '../ai/chat/tool-indicator/tool-indicator.component';
+import { VoiceRecognitionService } from '../ai/services/voice-recognition.service';
 import { Citation, TOOL_LABELS, ToolCallIndicator } from '../ai/models/ai.models';
 import { DEFAULT_WIDGET_CONFIG, WidgetConfig } from '../agents/models/agent.models';
 
@@ -57,13 +60,29 @@ export class EmbedChatComponent implements OnInit, OnDestroy, AfterViewChecked {
   private shouldScroll = false;
   private tokenWaiters = new Map<string, (token: string | null) => void>();
   private messageListener = (event: MessageEvent) => this.handleParentMessage(event);
+  private destroy$ = new Subject<void>();
+  private voiceBaseText = '';
+
+  voiceSupported = false;
+  isListening = false;
 
   constructor(
     private route: ActivatedRoute,
     private cdr: ChangeDetectorRef,
+    private voiceService: VoiceRecognitionService,
   ) {}
 
   ngOnInit(): void {
+    this.voiceSupported = this.voiceService.isSupported();
+    this.voiceService.isListening$.pipe(takeUntil(this.destroy$)).subscribe(listening => {
+      this.isListening = listening;
+      this.cdr.markForCheck();
+    });
+    this.voiceService.text$.pipe(takeUntil(this.destroy$)).subscribe(res => {
+      const sep = this.voiceBaseText && !this.voiceBaseText.endsWith(' ') ? ' ' : '';
+      this.inputText = (this.voiceBaseText + sep + res.transcript).trim();
+      this.cdr.markForCheck();
+    });
     this.slug = this.route.snapshot.paramMap.get('slug') || '';
     const qp = this.route.snapshot.queryParamMap;
     this.apiKey = qp.get('key') || '';
@@ -97,8 +116,22 @@ export class EmbedChatComponent implements OnInit, OnDestroy, AfterViewChecked {
   }
 
   ngOnDestroy(): void {
+    if (this.isListening) {
+      this.voiceService.stop();
+    }
+    this.destroy$.next();
+    this.destroy$.complete();
     window.removeEventListener('message', this.messageListener);
     this.abortController?.abort();
+  }
+
+  toggleVoice(): void {
+    if (this.isListening) {
+      this.voiceService.stop();
+    } else {
+      this.voiceBaseText = this.inputText.trim();
+      this.voiceService.start();
+    }
   }
 
   private handleParentMessage(event: MessageEvent): void {
@@ -209,6 +242,9 @@ export class EmbedChatComponent implements OnInit, OnDestroy, AfterViewChecked {
   }
 
   async send(): Promise<void> {
+    if (this.isListening) {
+      this.voiceService.stop();
+    }
     const text = this.inputText.trim();
     if (!text || this.streaming) return;
     if (!this.apiKey && !this.sessionToken) {
@@ -224,6 +260,7 @@ export class EmbedChatComponent implements OnInit, OnDestroy, AfterViewChecked {
     }
 
     this.inputText = '';
+    this.voiceBaseText = '';
     this.streaming = true;
     this.messages.push({
       id: `user-${Date.now()}`,

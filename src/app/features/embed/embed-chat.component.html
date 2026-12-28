@@ -74,11 +74,21 @@
       class="embed-input"
       [(ngModel)]="inputText"
       name="message"
-      [placeholder]="config.placeholder || 'Ask a question...'"
+      [placeholder]="isListening ? 'Listening… speak now' : (config.placeholder || 'Ask a question...')"
       [disabled]="streaming"
       (keydown)="onKeydown($event)"
       autocomplete="off"
     />
+    <button
+      *ngIf="voiceSupported && !streaming"
+      type="button"
+      class="embed-mic"
+      [class.embed-mic--active]="isListening"
+      (click)="toggleVoice()"
+      [title]="isListening ? 'Stop voice input' : 'Voice input'"
+    >
+      <mat-icon>{{ isListening ? 'mic' : 'mic_none' }}</mat-icon>
+    </button>
     <button
       *ngIf="!streaming"
       type="submit"
