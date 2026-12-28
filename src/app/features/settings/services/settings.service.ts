@@ -121,8 +121,32 @@ export class SettingsService {
   }
 
   // ── Members ─────────────────────────────────────────────────────────────
-  getMembers(): Observable<TenantMember[]> {
-    return this.http.get<TenantMember[]>(`${this.authUsersUlr}`);
+  getMembers(tenantId?: string): Observable<TenantMember[]> {
+    const params = tenantId ? { tenantId } : undefined;
+    return this.http.get<TenantMember[]>(`${this.authUsersUlr}`, { params });
+  }
+
+  getMembersPaged(opts: {
+    tenantId?: string;
+    search?: string;
+    active?: boolean | null;
+    page?: number;
+    size?: number;
+  } = {}): Observable<{
+    content: TenantMember[];
+    totalElements: number;
+    totalPages: number;
+    number: number;
+    size: number;
+  }> {
+    const params: Record<string, string> = {
+      page: String(opts.page ?? 0),
+      size: String(opts.size ?? 20),
+    };
+    if (opts.tenantId) params['tenantId'] = opts.tenantId;
+    if (opts.search && opts.search.trim()) params['search'] = opts.search.trim();
+    if (opts.active === true || opts.active === false) params['active'] = String(opts.active);
+    return this.http.get<any>(`${this.authUsersUlr}/paged`, { params });
   }
 
   searchUsers(query: string): Observable<TenantMember[]> {
@@ -138,6 +162,7 @@ export class SettingsService {
     password: string;
     name: string;
     isActive: boolean;
+    tenantId?: string;
     roles: string[]
   }) {
     return this.http.post<any>(this.authUsersUlr, payload);
@@ -167,8 +192,9 @@ export class SettingsService {
   }
 
 
-  getRoles(): Observable<Role[]> {
-    return this.http.get<Role[]>(this.base + "/tenant/public");
+  getRoles(tenantId = 'public'): Observable<Role[]> {
+    const tId = tenantId || 'public';
+    return this.http.get<Role[]>(`${this.base}/tenant/${encodeURIComponent(tId)}`);
   }
 
   getUserRoles(userId: string): Observable<any[]> {
@@ -458,16 +484,18 @@ checkSlugAvailability(slug: string): Observable<boolean> {
 
 // ─── User Groups API ────────────────────────────────────────────────────────
 
-getUserGroups(): Observable<UserGroup[]> {
-  return this.http.get<UserGroup[]>(this.userGroupsUrl);
+getUserGroups(tenantId?: string): Observable<UserGroup[]> {
+  const params = tenantId ? { tenantId } : undefined;
+  return this.http.get<UserGroup[]>(this.userGroupsUrl, { params });
 }
 
 getUserGroupById(id: string): Observable<UserGroup> {
   return this.http.get<UserGroup>(`${this.userGroupsUrl}/${id}`);
 }
 
-createUserGroup(payload: CreateUserGroupRequest): Observable<UserGroup> {
-  return this.http.post<UserGroup>(this.userGroupsUrl, payload);
+createUserGroup(payload: CreateUserGroupRequest, tenantId?: string): Observable<UserGroup> {
+  const params = tenantId ? { tenantId } : undefined;
+  return this.http.post<UserGroup>(this.userGroupsUrl, payload, { params });
 }
 
 updateUserGroup(id: string, payload: CreateUserGroupRequest): Observable<UserGroup> {

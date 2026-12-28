@@ -10,7 +10,7 @@ import { MatDividerModule } from '@angular/material/divider';
 import { Router } from '@angular/router';
 
 import { SettingsService } from '../services/settings.service';
-import { TenantMember, Role, UserGroup, CreateUserGroupRequest } from '../settings.models';
+import { TenantMember, Role, UserGroup, CreateUserGroupRequest, TenantSummary } from '../settings.models';
 import { AuthService } from '../../../core/services/auth.service';
 import { AuthUser } from '../../../core/models/auth.models';
 
@@ -39,6 +39,18 @@ export class MembersComponent implements OnInit {
   inviting = false;
   inviteForm!: FormGroup;
   currentUser!: AuthUser;
+  isSuperAdmin = false;
+  tenants: TenantSummary[] = [];
+  selectedTenantId = 'public';
+
+  // Pagination & server-side filters
+  searchQuery = '';
+  statusFilter: 'ALL' | 'ACTIVE' | 'INACTIVE' = 'ALL';
+  page = 0;
+  readonly pageSize = 20;
+  totalMembers = 0;
+  totalPages = 0;
+  private searchTimer: any = null;
 
   roles: Role[] = [];
 
@@ -79,9 +91,53 @@ export class MembersComponent implements OnInit {
 
   ngOnInit(): void {
     this.currentUser = this.authService.currentUser;
+    this.isSuperAdmin = this.authService.isSuperAdmin;
+    this.selectedTenantId = this.currentUser?.tenant?.tenantId || 'public';
     this.initForms();
+
+    if (this.isSuperAdmin) {
+      this.settingsService.getAllTenants().subscribe({
+        next: (list) => {
+          this.tenants = list || [];
+        },
+        error: () => {},
+      });
+    }
+
     this.loadData();
     this.loadUserGroups();
+  }
+
+  onTenantChange(tenantId: string): void {
+    if (!tenantId || tenantId === this.selectedTenantId) return;
+    this.selectedTenantId = tenantId;
+    this.page = 0;
+    this.drawerOpen = false;
+    this.selectedMember = null;
+    this.loadData();
+    this.loadUserGroups();
+  }
+
+  onSearchChange(query: string): void {
+    this.searchQuery = query;
+    clearTimeout(this.searchTimer);
+    this.searchTimer = setTimeout(() => {
+      this.page = 0;
+      this.loadMembers();
+    }, 300);
+  }
+
+  onStatusFilterChange(status: 'ALL' | 'ACTIVE' | 'INACTIVE'): void {
+    this.statusFilter = status;
+    this.page = 0;
+    this.loadMembers();
+  }
+
+  changePage(delta: number): void {
+    const next = this.page + delta;
+    if (next < 0 || next >= this.totalPages) return;
+    this.page = next;
+    this.loadMembers();
   }
 
   private initForms(): void {
@@ -105,7 +161,8 @@ export class MembersComponent implements OnInit {
 
   private loadData(): void {
     this.loading = true;
-    this.settingsService.getRoles().subscribe({
+    const tId = this.selectedTenantId || 'public';
+    this.settingsService.getRoles(tId).subscribe({
       next: (roles) => {
         this.roles = roles;
         this.loadMembers();
@@ -118,15 +175,28 @@ export class MembersComponent implements OnInit {
   }
 
   private loadMembers(): void {
-    this.settingsService.getMembers().subscribe({
-      next: (membersList) => {
-        const enriched: MemberWithRoleDetails[] = (membersList || []).map(m => ({
+    this.loading = true;
+    const tId = this.isSuperAdmin ? this.selectedTenantId : undefined;
+    const active = this.statusFilter === 'ALL' ? null : this.statusFilter === 'ACTIVE';
+
+    this.settingsService.getMembersPaged({
+      tenantId: tId,
+      search: this.searchQuery,
+      active,
+      page: this.page,
+      size: this.pageSize,
+    }).subscribe({
+      next: (res) => {
+        const list = res?.content || [];
+        this.totalMembers = res?.totalElements ?? list.length;
+        this.totalPages = res?.totalPages ?? 1;
+        this.page = res?.number ?? this.page;
+
+        this.members = list.map(m => ({
           ...m,
           assignedRoles: [],
           assignedRoleIds: []
         }));
-
-        this.members = enriched;
         this.loading = false;
 
         this.members.forEach(member => {
@@ -142,7 +212,8 @@ export class MembersComponent implements OnInit {
 
   loadUserGroups(): void {
     this.loadingGroups = true;
-    this.settingsService.getUserGroups().subscribe({
+    const tId = this.isSuperAdmin ? this.selectedTenantId : undefined;
+    this.settingsService.getUserGroups(tId).subscribe({
       next: (groups) => {
         this.userGroups = groups || [];
         this.loadingGroups = false;
@@ -224,7 +295,8 @@ export class MembersComponent implements OnInit {
         }
       });
     } else {
-      this.settingsService.createUserGroup(payload).subscribe({
+      const tId = this.isSuperAdmin ? this.selectedTenantId : undefined;
+      this.settingsService.createUserGroup(payload, tId).subscribe({
         next: (created) => {
           this.savingGroup = false;
           this.closeGroupModal();
@@ -331,7 +403,7 @@ export class MembersComponent implements OnInit {
       .filter(id => this.selectedRoleIdsMap[id]);
 
     this.savingRoles = true;
-    const tenantId = this.currentUser?.tenant?.tenantId ?? 'public';
+    const tenantId = this.selectedTenantId || this.currentUser?.tenant?.tenantId || 'public';
 
     this.settingsService.syncUserRoles(this.selectedMember.id, tenantId, selectedIds).subscribe({
       next: (updatedMappings) => {
@@ -376,6 +448,7 @@ export class MembersComponent implements OnInit {
       password: v.password,
       name: v.name.trim(),
       isActive: true,
+      tenantId: this.isSuperAdmin ? this.selectedTenantId : undefined,
       roles: selectedRole,
     };
 

@@ -393,3 +393,117 @@
 
 .spin { animation: spin 1s linear infinite; }
 @keyframes spin { 100% { transform: rotate(360deg); } }
+
+/* ── Superadmin Tenant Switcher ────────────────────────────────────────── */
+.tenant-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--ff-border, #e5e7eb);
+  background: var(--ff-surface, #fff);
+
+  &__icon {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+    color: var(--ff-accent, #4338ca);
+  }
+
+  &__select {
+    border: none;
+    background: transparent;
+    color: var(--ff-text-primary, #111827);
+    font-size: 12.5px;
+    font-weight: 600;
+    outline: none;
+    cursor: pointer;
+    min-width: 130px;
+  }
+}
+
+/* ── Paginated Members Filters & Footer ────────────────────────────────── */
+.card-box__header--filters {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.members-filters {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.members-search {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--ff-border, #e5e7eb);
+  background: var(--ff-surface, #fff);
+
+  mat-icon {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+    color: #9ca3af;
+  }
+
+  input {
+    border: none;
+    background: transparent;
+    outline: none;
+    font-size: 12.5px;
+    width: 210px;
+    color: var(--ff-text-primary, #111827);
+  }
+}
+
+.members-status-select {
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--ff-border, #e5e7eb);
+  background: var(--ff-surface, #fff);
+  font-size: 12.5px;
+  color: var(--ff-text-primary, #111827);
+  cursor: pointer;
+}
+
+.members-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 18px;
+  border-top: 1px solid var(--ff-border, #e5e7eb);
+  font-size: 12.5px;
+  color: #6b7280;
+
+  &__btns {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    button {
+      padding: 5px 12px;
+      border-radius: 7px;
+      border: 1px solid var(--ff-border, #e5e7eb);
+      background: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+
+      &:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+    }
+  }
+}

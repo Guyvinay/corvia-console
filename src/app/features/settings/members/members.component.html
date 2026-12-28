@@ -12,7 +12,7 @@
       <button class="tab-nav-btn" [class.active]="activeTab === 'members'" (click)="activeTab = 'members'">
         <mat-icon>people</mat-icon>
         <span>Tenant Members</span>
-        <span class="count-badge">{{ members.length }}</span>
+        <span class="count-badge">{{ totalMembers || members.length }}</span>
       </button>
       <button class="tab-nav-btn" [class.active]="activeTab === 'groups'" (click)="activeTab = 'groups'">
         <mat-icon>groups</mat-icon>
@@ -22,6 +22,21 @@
     </div>
 
     <div class="members-header__actions">
+      <!-- Tenant switcher: SUPER_ADMIN only -->
+      <div class="tenant-switcher" *ngIf="isSuperAdmin && tenants.length">
+        <mat-icon class="tenant-switcher__icon">apartment</mat-icon>
+        <select
+          class="tenant-switcher__select"
+          [ngModel]="selectedTenantId"
+          (ngModelChange)="onTenantChange($event)"
+          aria-label="Select tenant"
+        >
+          <option *ngFor="let t of tenants" [value]="t.tenantId">
+            {{ t.tenantName }}{{ t.tenantId === 'public' ? ' (Platform)' : '' }}
+          </option>
+        </select>
+      </div>
+
       <ng-container *ngIf="activeTab === 'members'">
         <button class="ff-btn outline sm" (click)="openCreateUser()">
           <mat-icon>person_add</mat-icon>
@@ -196,8 +211,29 @@
 
     <!-- ── TAB 1: MEMBERS LIST ──────────────────────────────────────────────── -->
     <div class="card-box" *ngIf="activeTab === 'members'">
-      <div class="card-box__header">
-        <span class="member-count">{{ members.length }} {{ members.length === 1 ? 'member' : 'members' }} registered</span>
+      <div class="card-box__header card-box__header--filters">
+        <span class="member-count">{{ totalMembers }} {{ totalMembers === 1 ? 'member' : 'members' }} found</span>
+        <div class="members-filters">
+          <div class="members-search">
+            <mat-icon>search</mat-icon>
+            <input
+              type="text"
+              [ngModel]="searchQuery"
+              (ngModelChange)="onSearchChange($event)"
+              placeholder="Search name or email…"
+            />
+          </div>
+          <select
+            class="members-status-select"
+            [ngModel]="statusFilter"
+            (ngModelChange)="onStatusFilterChange($event)"
+            aria-label="Filter by status"
+          >
+            <option value="ALL">All Status</option>
+            <option value="ACTIVE">Active</option>
+            <option value="INACTIVE">Inactive</option>
+          </select>
+        </div>
       </div>
 
       <!-- Loading State -->
@@ -286,6 +322,15 @@
           </tr>
         </tbody>
       </table>
+
+      <!-- Pagination Footer -->
+      <div class="members-pager" *ngIf="!loading && totalPages > 1">
+        <span>Page {{ page + 1 }} of {{ totalPages }} · {{ totalMembers }} total</span>
+        <div class="members-pager__btns">
+          <button type="button" (click)="changePage(-1)" [disabled]="page === 0">Prev</button>
+          <button type="button" (click)="changePage(1)" [disabled]="page + 1 >= totalPages">Next</button>
+        </div>
+      </div>
     </div>
 
     <!-- ── TAB 2: USER GROUPS TABLE ────────────────────────────────────────── -->
