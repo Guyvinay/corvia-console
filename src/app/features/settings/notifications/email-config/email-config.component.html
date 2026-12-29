@@ -4,113 +4,220 @@
   <div class="page-header">
     <div class="page-header__text">
       <h2 class="page-header__title">Email Providers</h2>
-      <p class="page-header__sub">Configure SMTP, Gmail, or AWS SES senders for outgoing notifications and templates</p>
+      <p class="page-header__sub">Configure SMTP, Gmail, or AWS SES senders and monitor outgoing email delivery</p>
     </div>
-    <button class="ff-btn primary sm" (click)="openAdd()">
+    <button class="ff-btn primary sm" (click)="openAdd()" *ngIf="activeTab === 'providers'">
       <mat-icon>add</mat-icon>
       Add provider
     </button>
+    <button class="ff-btn outline sm" (click)="loadLogs()" *ngIf="activeTab === 'logs'">
+      <mat-icon>refresh</mat-icon>
+      Refresh
+    </button>
   </div>
 
-  <!-- Loading -->
-  <div *ngIf="loading" class="state-center">
-    <mat-spinner diameter="28" />
-  </div>
-
-  <ng-container *ngIf="!loading">
-
-    <!-- Empty state -->
-    <div *ngIf="providers.length === 0" class="s-card">
-      <div class="state-center" style="padding: 48px 24px;">
-        <mat-icon>mail_outline</mat-icon>
-        <p class="state-center__title">No email providers configured</p>
-        <p class="state-center__sub">Add an SMTP server, Gmail account, or AWS SES configuration to start sending emails.</p>
-        <button class="ff-btn primary sm" (click)="openAdd()">
-          <mat-icon>add</mat-icon>
-          Add provider
-        </button>
+  <!-- Missing Provider Warning -->
+  <div *ngIf="providerStatus && !providerStatus.configured" class="warn-banner">
+    <mat-icon>warning_amber</mat-icon>
+    <div class="warn-banner__body">
+      <div class="warn-banner__title">No active email provider configured</div>
+      <div class="warn-banner__desc">
+        Password resets, welcome emails, and tenant onboarding notifications will fail until an active default provider is configured for this tenant or <strong>public</strong> fallback.
       </div>
     </div>
+  </div>
 
-    <!-- Providers list -->
-    <div class="s-card" *ngIf="providers.length > 0">
-      <div class="s-card__header">
-        <div>
-          <div class="s-card__title">Configured providers</div>
-          <div class="s-card__desc">The default provider is used for all outgoing emails unless overridden per template</div>
-        </div>
-      </div>
+  <!-- Tabs -->
+  <div class="ec-tabs">
+    <button class="ec-tab" [class.ec-tab--active]="activeTab === 'providers'" (click)="switchTab('providers')">
+      <mat-icon>dns</mat-icon>
+      Providers
+    </button>
+    <button class="ec-tab" [class.ec-tab--active]="activeTab === 'logs'" (click)="switchTab('logs')">
+      <mat-icon>receipt_long</mat-icon>
+      Delivery Logs
+    </button>
+  </div>
 
-      <div class="providers-list">
-        <div *ngFor="let p of providers" class="provider-row">
+  <!-- ═══ TAB: PROVIDERS ═══ -->
+  <ng-container *ngIf="activeTab === 'providers'">
+    <div *ngIf="loading" class="state-center">
+      <mat-spinner diameter="28" />
+    </div>
 
-          <!-- Type icon -->
-          <div class="provider-icon" [style.background]="providerTypeColor(p.type) + '18'">
-            <mat-icon [style.color]="providerTypeColor(p.type)">{{ providerTypeIcon(p.type) }}</mat-icon>
-          </div>
-
-          <!-- Info -->
-          <div class="provider-info">
-            <div class="provider-info__top">
-              <span class="provider-info__name">{{ p.name }}</span>
-              <span *ngIf="p.isDefault" class="default-badge">
-                <mat-icon>star</mat-icon> Default
-              </span>
-            </div>
-            <div class="provider-info__meta">
-              <span class="type-tag">{{ providerTypeLabel(p.type) }}</span>
-              <span class="meta-sep">·</span>
-              <span>{{ p.fromAddress }}</span>
-              <ng-container *ngIf="p.host">
-                <span class="meta-sep">·</span>
-                <span class="mono">{{ p.host }}:{{ p.port }}</span>
-              </ng-container>
-              <ng-container *ngIf="p.lastTestedAt">
-                <span class="meta-sep">·</span>
-                <span>Tested {{ p.lastTestedAt | date:'mediumDate' }}</span>
-              </ng-container>
-            </div>
-          </div>
-
-          <!-- Status -->
-          <span class="enf-badge" [class]="statusClass(p.status)">{{ p.status | titlecase }}</span>
-
-          <!-- Actions -->
-          <button class="icon-btn" [matMenuTriggerFor]="provMenu">
-            <mat-icon>more_horiz</mat-icon>
+    <ng-container *ngIf="!loading">
+      <div *ngIf="providers.length === 0" class="s-card">
+        <div class="state-center" style="padding: 48px 24px;">
+          <mat-icon>mail_outline</mat-icon>
+          <p class="state-center__title">No email providers configured</p>
+          <p class="state-center__sub">Add an SMTP server, Gmail account, or AWS SES configuration to start sending emails.</p>
+          <button class="ff-btn primary sm" (click)="openAdd()">
+            <mat-icon>add</mat-icon>
+            Add provider
           </button>
-
-          <mat-menu #provMenu="matMenu">
-            <button mat-menu-item (click)="openTest(p)">
-              <mat-icon>send</mat-icon> Send test email
-            </button>
-            <button mat-menu-item (click)="openEdit(p)">
-              <mat-icon>edit</mat-icon> Edit
-            </button>
-            <button mat-menu-item (click)="setDefault(p)" [disabled]="p.isDefault">
-              <mat-icon>star_outline</mat-icon> Set as default
-            </button>
-            <hr class="menu-divider">
-            <button mat-menu-item class="menu-danger" (click)="delete(p)" [disabled]="p.isDefault">
-              <mat-icon>delete_outline</mat-icon> Delete
-            </button>
-          </mat-menu>
-
         </div>
       </div>
-    </div>
 
-    <!-- Info card about template integration -->
-    <div class="info-banner">
-      <mat-icon>info_outline</mat-icon>
-      <div class="info-banner__body">
-        <div class="info-banner__title">Using providers with notification templates</div>
-        <div class="info-banner__desc">
-          Each notification template can be assigned a specific provider. If none is assigned, the default provider is used.
-          Go to <strong>Notification Templates</strong> in the sidebar to manage your email templates.
+      <div class="s-card" *ngIf="providers.length > 0">
+        <div class="s-card__header">
+          <div>
+            <div class="s-card__title">Configured providers</div>
+            <div class="s-card__desc">The default provider is used for all outgoing emails unless overridden per template</div>
+          </div>
+        </div>
+
+        <div class="providers-list">
+          <div *ngFor="let p of providers" class="provider-row">
+            <div class="provider-icon" [style.background]="providerTypeColor(p.type) + '18'">
+              <mat-icon [style.color]="providerTypeColor(p.type)">{{ providerTypeIcon(p.type) }}</mat-icon>
+            </div>
+
+            <div class="provider-info">
+              <div class="provider-info__top">
+                <span class="provider-info__name">{{ p.name }}</span>
+                <span *ngIf="p.isDefault" class="default-badge">
+                  <mat-icon>star</mat-icon> Default
+                </span>
+              </div>
+              <div class="provider-info__meta">
+                <span class="type-tag">{{ providerTypeLabel(p.type) }}</span>
+                <span class="meta-sep">·</span>
+                <span>{{ p.fromAddress }}</span>
+                <ng-container *ngIf="p.host">
+                  <span class="meta-sep">·</span>
+                  <span class="mono">{{ p.host }}:{{ p.port }}</span>
+                </ng-container>
+                <ng-container *ngIf="p.lastTestedAt">
+                  <span class="meta-sep">·</span>
+                  <span>Tested {{ p.lastTestedAt | date:'mediumDate' }}</span>
+                </ng-container>
+              </div>
+            </div>
+
+            <span class="enf-badge" [class]="statusClass(p.status)">{{ p.status | titlecase }}</span>
+
+            <button class="icon-btn" [matMenuTriggerFor]="provMenu">
+              <mat-icon>more_horiz</mat-icon>
+            </button>
+
+            <mat-menu #provMenu="matMenu">
+              <button mat-menu-item (click)="openTest(p)">
+                <mat-icon>send</mat-icon> Send test email
+              </button>
+              <button mat-menu-item (click)="openEdit(p)">
+                <mat-icon>edit</mat-icon> Edit
+              </button>
+              <button mat-menu-item (click)="setDefault(p)" [disabled]="p.isDefault">
+                <mat-icon>star_outline</mat-icon> Set as default
+              </button>
+              <hr class="menu-divider">
+              <button mat-menu-item class="menu-danger" (click)="delete(p)" [disabled]="p.isDefault">
+                <mat-icon>delete_outline</mat-icon> Delete
+              </button>
+            </mat-menu>
+          </div>
         </div>
       </div>
-    </div>
 
+      <div class="info-banner">
+        <mat-icon>info_outline</mat-icon>
+        <div class="info-banner__body">
+          <div class="info-banner__title">Using providers with notification templates</div>
+          <div class="info-banner__desc">
+            Each notification template can be assigned a specific provider. If none is assigned, the default provider is used.
+            Open the <strong>Delivery Logs</strong> tab above to inspect sent and failed email attempts.
+          </div>
+        </div>
+      </div>
+    </ng-container>
   </ng-container>
+
+  <!-- ═══ TAB: DELIVERY LOGS ═══ -->
+  <ng-container *ngIf="activeTab === 'logs'">
+    <div class="log-toolbar">
+      <div class="log-search">
+        <mat-icon>search</mat-icon>
+        <input
+          type="text"
+          [ngModel]="logSearch"
+          (ngModelChange)="onLogSearchChange($event)"
+          placeholder="Search recipient, subject, or error code…"
+        />
+      </div>
+
+      <div class="log-filters">
+        <button class="log-chip" [class.log-chip--active]="logStatus === 'ALL'" (click)="setLogStatus('ALL')">All</button>
+        <button class="log-chip" [class.log-chip--active]="logStatus === 'FAILED'" (click)="setLogStatus('FAILED')">Failed</button>
+        <button class="log-chip" [class.log-chip--active]="logStatus === 'SENT'" (click)="setLogStatus('SENT')">Sent</button>
+
+        <select class="log-select" [ngModel]="logCategory" (ngModelChange)="onLogCategoryChange($event)">
+          <option value="ALL">All categories</option>
+          <option value="PASSWORD_RESET">Password Reset</option>
+          <option value="APPLICATION">Application</option>
+          <option value="CAMPAIGN">Campaign</option>
+        </select>
+      </div>
+    </div>
+
+    <div *ngIf="loadingLogs" class="state-center">
+      <mat-spinner diameter="26" />
+    </div>
+
+    <div *ngIf="!loadingLogs && logs.length === 0" class="s-card">
+      <div class="state-center" style="padding: 40px 24px;">
+        <mat-icon>inbox</mat-icon>
+        <p class="state-center__title">No delivery logs found</p>
+        <p class="state-center__sub">Sent and failed email outcomes will appear here automatically.</p>
+      </div>
+    </div>
+
+    <div *ngIf="!loadingLogs && logs.length > 0" class="s-card" style="overflow-x: auto;">
+      <table class="log-table">
+        <thead>
+          <tr>
+            <th>Status</th>
+            <th>Recipient</th>
+            <th>Category</th>
+            <th>Subject</th>
+            <th>Error / Reason</th>
+            <th>Latency</th>
+            <th>Time</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let l of logs">
+            <td>
+              <span class="enf-badge" [ngClass]="l.status === 'SENT' ? 'badge--green' : 'badge--red'">
+                {{ l.status }}
+              </span>
+            </td>
+            <td>
+              <div class="log-recipient">{{ l.recipient }}</div>
+              <div class="log-meta mono" *ngIf="l.traceId">trace: {{ l.traceId | slice:0:12 }}</div>
+            </td>
+            <td><span class="type-tag">{{ l.category || '—' }}</span></td>
+            <td class="log-subject">{{ l.subject || '—' }}</td>
+            <td class="log-error">
+              <ng-container *ngIf="l.status === 'FAILED'">
+                <span class="err-code mono">{{ l.errorCode || 'SEND_FAILED' }}</span>
+                <div class="err-msg" [title]="l.errorMessage || ''">{{ l.errorMessage || 'Unknown error' }}</div>
+              </ng-container>
+              <span *ngIf="l.status !== 'FAILED'" class="meta-sep">—</span>
+            </td>
+            <td class="mono">{{ l.latencyMs != null ? l.latencyMs + ' ms' : '—' }}</td>
+            <td class="log-time">{{ l.createdAt | date:'MMM d, h:mm a' }}</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="log-pagination" *ngIf="logTotalPages > 1">
+        <span class="log-page-info">{{ logTotal }} total records · Page {{ logPage + 1 }} of {{ logTotalPages }}</span>
+        <div class="log-page-btns">
+          <button class="ff-btn outline sm" (click)="changeLogPage(logPage - 1)" [disabled]="logPage === 0">Prev</button>
+          <button class="ff-btn outline sm" (click)="changeLogPage(logPage + 1)" [disabled]="logPage + 1 >= logTotalPages">Next</button>
+        </div>
+      </div>
+    </div>
+  </ng-container>
+
 </div>

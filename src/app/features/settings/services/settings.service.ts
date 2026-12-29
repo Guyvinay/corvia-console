@@ -14,6 +14,8 @@ import {
   UpdateEmailProviderRequest,
   TestEmailRequest,
   TestEmailResponse,
+  EmailDeliveryLog,
+  EmailProviderHealth,
   UserGroup,
   CreateUserGroupRequest,
 } from '../settings.models';
@@ -449,6 +451,27 @@ export class SettingsService {
 
   testEmailProvider(id: string, payload: TestEmailRequest): Observable<TestEmailResponse> {
     return this.http.post<TestEmailResponse>(`${this.emailBaseUrl}/${id}/test`, payload);
+  }
+
+  getEmailDeliveryLogs(opts: {
+    status?: string;
+    category?: string;
+    search?: string;
+    page?: number;
+    size?: number;
+  } = {}): Observable<{ content: EmailDeliveryLog[]; totalElements: number; totalPages: number; number: number; size: number }> {
+    const params: Record<string, string> = {
+      page: String(opts.page ?? 0),
+      size: String(opts.size ?? 20),
+    };
+    if (opts.status && opts.status !== 'ALL') params['status'] = opts.status;
+    if (opts.category && opts.category !== 'ALL') params['category'] = opts.category;
+    if (opts.search && opts.search.trim()) params['search'] = opts.search.trim();
+    return this.http.get<any>(`${environment.emailUrl}/api/v1/email-delivery-logs`, { params });
+  }
+
+  getEmailProviderStatus(): Observable<EmailProviderHealth> {
+    return this.http.get<EmailProviderHealth>(`${environment.emailUrl}/api/v1/email-delivery-logs/provider-status`);
   }
 
 // ─────────────────────────────────────────────────────────────────────────────

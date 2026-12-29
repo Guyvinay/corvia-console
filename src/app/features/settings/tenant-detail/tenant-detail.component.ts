@@ -225,7 +225,8 @@ export class TenantDetailComponent implements OnInit {
     this.authService.requestPasswordReset(this.tenant.adminEmail).subscribe({
       next: (res) => {
         this.sendingReset = false;
-        const msg = res?.data || res?.message || `Password reset link & code sent to ${this.tenant?.adminEmail}`;
+        const fallback = `Password reset email queued for ${this.tenant?.adminEmail}. Check Settings → Email Providers → Delivery Logs if not received.`;
+        const msg = res?.data || res?.message || fallback;
         this.snackBar.open(msg, 'OK', { duration: 6000 });
       },
       error: (err) => {

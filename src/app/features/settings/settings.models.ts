@@ -425,6 +425,30 @@ export interface TestEmailResponse {
   durationMs?: number;
 }
 
+export interface EmailDeliveryLog {
+  id: string;
+  eventId?: string;
+  tenantId?: string;
+  recipient: string;
+  fromAddress?: string;
+  subject?: string;
+  category?: string;
+  priority?: string;
+  status: 'SENT' | 'FAILED' | string;
+  errorCode?: string;
+  errorMessage?: string;
+  latencyMs?: number;
+  smtpMessageId?: string;
+  traceId?: string;
+  createdAt: string;
+}
+
+export interface EmailProviderHealth {
+  configured: boolean;
+  scope: 'TENANT' | 'PUBLIC_FALLBACK' | 'NONE';
+  tenantId?: string;
+}
+
 export interface EmailProviderPreset {
   type: EmailProviderType;
   label: string;
