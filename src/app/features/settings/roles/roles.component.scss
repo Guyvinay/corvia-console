@@ -2,6 +2,30 @@
 
 .req { color: #dc2626; margin-left: 2px; }
 
+.roles-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.tenant-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--ff-border, #e5e7eb);
+  background: var(--ff-surface, #fff);
+
+  &__icon { font-size: 16px; width: 16px; height: 16px; color: var(--ff-text-tertiary, #64748b); }
+  &__select {
+    border: none; outline: none; background: transparent;
+    font-size: 12.5px; font-weight: 500; color: var(--ff-text-primary, #0f172a);
+    font-family: inherit; cursor: pointer;
+  }
+}
+
 .close-btn {
   display: flex; align-items: center; justify-content: center;
   width: 28px; height: 28px; border-radius: var(--r-sm);

@@ -181,6 +181,34 @@ export interface TenantDetail extends TenantSummary {
   description?: string;
 }
 
+export interface TenantOverview {
+  tenantId: string;
+  tenantName: string;
+  schemaName: string;
+  plan: string;
+  active: boolean;
+  platformTenant: boolean;
+  totalUsers: number;
+  activeUsers: number;
+  inactiveUsers: number;
+  maxMembers: number;
+  maxStorageMb: number;
+  rolesCount: number;
+  groupsCount: number;
+  activeSessions: number;
+  lastSessionActivityAt: number;
+  ssoEnabled: boolean;
+  webhooksEnabled: boolean;
+  auditLogsEnabled: boolean;
+}
+
+export interface SetupTenantRequest {
+  name: string;
+  adminEmail: string;
+  adminPassword: string;
+  tenantName: string;
+}
+
 export interface TenantUsage {
   dbStorageMb:     number;
   dbStorageLimitMb: number;

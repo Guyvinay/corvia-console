@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 import { SettingsShellComponent } from './settings-shell.component';
-// import { superAdminGuard } from '../../core/guards/super-admin.guard';
+import { superAdminGuard } from '../../core/guards/super-admin.guard';
 
 export const settingsRoutes: Routes = [
   {
@@ -48,14 +48,14 @@ export const settingsRoutes: Routes = [
       // ── SUPER_ADMIN only ─────────────────────────────────────────────────
       {
         path: 'tenants',
-        // canActivate: [superAdminGuard],
+        canActivate: [superAdminGuard],
         loadComponent: () =>
           import('./tenant-management/tenant-management.component')
             .then(m => m.TenantManagementComponent),
       },
       {
         path: 'tenants/:id',
-        // canActivate: [superAdminGuard],
+        canActivate: [superAdminGuard],
         loadComponent: () =>
           import('./tenant-detail/tenant-detail.component')
             .then(m => m.TenantDetailComponent),

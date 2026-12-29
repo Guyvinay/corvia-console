@@ -5,9 +5,10 @@
     <div class="detail-topbar__left">
       <button class="back-btn" (click)="goBack()"><mat-icon>arrow_back</mat-icon></button>
       <nav class="breadcrumb">
-        <span class="breadcrumb__link" (click)="goBack()">Tenant Management</span>
+        <span class="breadcrumb__link" (click)="goBack()">Tenants &amp; Onboarding</span>
         <mat-icon class="breadcrumb__sep">chevron_right</mat-icon>
         <span class="breadcrumb__current">{{ tenant?.tenantName ?? '…' }}</span>
+        <span *ngIf="isPlatformTenant" class="platform-chip">Platform</span>
       </nav>
     </div>
 
@@ -15,6 +16,16 @@
       <span class="status-badge" [ngClass]="tenant.tenantActive ? 'badge--active' : 'badge--inactive'">
         {{ tenant.tenantActive ? 'Active' : 'Deactivated' }}
       </span>
+
+      <button class="ff-btn outline sm" (click)="openMembers()">
+        <mat-icon class="btn-icon">group</mat-icon>
+        View Members
+      </button>
+
+      <button class="ff-btn outline sm" (click)="openAiDashboard()">
+        <mat-icon class="btn-icon">insights</mat-icon>
+        AI Dashboard
+      </button>
 
       <!-- Plan Menu -->
       <button class="ff-btn outline sm" [matMenuTriggerFor]="planMenu">
@@ -29,8 +40,7 @@
         </button>
       </mat-menu>
 
-      <!-- Actions -->
-      <button *ngIf="tenant.tenantActive" class="ff-btn outline sm" (click)="suspend()">
+      <button *ngIf="tenant.tenantActive && !isPlatformTenant" class="ff-btn outline sm" (click)="suspend()">
         <mat-icon>pause_circle</mat-icon>
         Deactivate
       </button>
@@ -45,20 +55,125 @@
 
   <div *ngIf="!loading && tenant" class="detail-body">
 
-    <!-- ── 2-Column Dashboard Grid ── -->
+    <!-- Read-only Observability Notice -->
+    <div class="readonly-banner">
+      <mat-icon>visibility</mat-icon>
+      <span>Platform observability view — usage metrics and schema health are <strong>read-only</strong> so tenant workspace data remains isolated and unaltered.</span>
+    </div>
+
+    <!-- ── ROW 1: Live Usage KPI Strip (Workspace + AI) ── -->
+    <div class="dash-card">
+      <div class="dash-card__head">
+        <div class="card-title-group">
+          <mat-icon class="title-icon accent-icon">monitoring</mat-icon>
+          <span class="card-title">Workspace Usage Snapshot</span>
+          <span class="readonly-pill">Read-only</span>
+        </div>
+        <span class="head-meta" *ngIf="overview?.lastSessionActivityAt">
+          Last active: {{ overview!.lastSessionActivityAt | date:'MMM d, y · h:mm a' }}
+        </span>
+        <span class="head-meta" *ngIf="!overview?.lastSessionActivityAt && !overviewLoading">
+          No recorded sessions yet
+        </span>
+      </div>
+
+      <div *ngIf="overviewLoading" class="widget-loading"><mat-spinner diameter="20" /> Loading workspace metrics…</div>
+      <div *ngIf="!overviewLoading && overviewError" class="widget-empty">Could not load workspace overview metrics.</div>
+
+      <div *ngIf="!overviewLoading && overview" class="usage-body">
+        <div class="kpi-strip">
+          <div class="kpi-tile">
+            <span class="kpi-tile__lbl">Total Users</span>
+            <span class="kpi-tile__val">{{ overview.totalUsers }} <small>/ {{ overview.maxMembers }}</small></span>
+            <div class="seat-bar"><div class="seat-bar__fill" [style.width.%]="seatUsagePct"></div></div>
+          </div>
+          <div class="kpi-tile">
+            <span class="kpi-tile__lbl">Active / Inactive</span>
+            <span class="kpi-tile__val">
+              <span class="val-green">{{ overview.activeUsers }}</span>
+              <small> / {{ overview.inactiveUsers }}</small>
+            </span>
+            <span class="kpi-tile__sub">Accounts in workspace</span>
+          </div>
+          <div class="kpi-tile">
+            <span class="kpi-tile__lbl">Roles</span>
+            <span class="kpi-tile__val">{{ overview.rolesCount }}</span>
+            <span class="kpi-tile__sub">System &amp; custom roles</span>
+          </div>
+          <div class="kpi-tile">
+            <span class="kpi-tile__lbl">User Groups</span>
+            <span class="kpi-tile__val">{{ overview.groupsCount }}</span>
+            <span class="kpi-tile__sub">Access control groups</span>
+          </div>
+          <div class="kpi-tile">
+            <span class="kpi-tile__lbl">Active Sessions</span>
+            <span class="kpi-tile__val">{{ overview.activeSessions }}</span>
+            <span class="kpi-tile__sub">Unexpired tokens</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── ROW 2: AI Usage Snapshot (30d, independently fetched) ── -->
+    <div class="dash-card">
+      <div class="dash-card__head">
+        <div class="card-title-group">
+          <mat-icon class="title-icon accent-icon">auto_awesome</mat-icon>
+          <span class="card-title">AI Usage Snapshot (Last 30 Days)</span>
+          <span class="readonly-pill">Read-only</span>
+        </div>
+        <button class="ff-btn ghost sm" (click)="openAiDashboard()">
+          Full Analytics
+          <mat-icon class="btn-icon-right">open_in_new</mat-icon>
+        </button>
+      </div>
+
+      <div *ngIf="aiLoading" class="widget-loading"><mat-spinner diameter="20" /> Loading AI telemetry…</div>
+      <div *ngIf="!aiLoading && aiUnavailable" class="widget-empty">
+        <mat-icon>cloud_off</mat-icon>
+        AI telemetry is currently unavailable for this tenant. Ensure <code>dev-ai-server</code> is running.
+      </div>
+
+      <div *ngIf="!aiLoading && !aiUnavailable && aiKpis" class="usage-body">
+        <div class="kpi-strip kpi-strip--4">
+          <div class="kpi-tile">
+            <span class="kpi-tile__lbl">Active Agents</span>
+            <span class="kpi-tile__val">{{ aiKpis.activeAgents }}</span>
+            <span class="kpi-tile__sub">{{ aiKpis.publicEmbedAgents }} public embed</span>
+          </div>
+          <div class="kpi-tile">
+            <span class="kpi-tile__lbl">AI Turns (30d)</span>
+            <span class="kpi-tile__val">{{ formatNumber(aiKpis.totalRequests) }}</span>
+            <span class="kpi-tile__sub">{{ formatNumber(aiKpis.toolCalls) }} tool calls</span>
+          </div>
+          <div class="kpi-tile">
+            <span class="kpi-tile__lbl">Tokens Used (30d)</span>
+            <span class="kpi-tile__val">{{ formatNumber(aiKpis.totalTokens) }}</span>
+            <span class="kpi-tile__sub">{{ aiKpis.avgLatencyMs | number:'1.0-0' }} ms avg latency</span>
+          </div>
+          <div class="kpi-tile">
+            <span class="kpi-tile__lbl">RAG Knowledge</span>
+            <span class="kpi-tile__val">{{ aiKpis.ragDocsIndexed }} <small>/ {{ aiKpis.ragDocsTotal }}</small></span>
+            <span class="kpi-tile__sub">{{ formatNumber(aiKpis.ragChunksTotal) }} chunks · {{ aiKpis.errorRatePct | number:'1.1-1' }}% err</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── 2-Column Grid ── -->
     <div class="dashboard-grid">
 
       <!-- LEFT COLUMN -->
       <div class="dash-col">
 
-        <!-- Admin Owner & Contact Profile Card -->
+        <!-- Contact Profile Card -->
         <div class="dash-card">
           <div class="dash-card__head">
             <div class="tenant-identity">
               <div class="info-card__avatar">{{ tenant.tenantName[0]?.toUpperCase() }}</div>
               <div>
                 <div class="info-card__name">{{ tenant.tenantName }}</div>
-                <div class="info-card__id mono">ID: {{ tenant.tenantId }}</div>
+                <div class="info-card__id mono">schema: {{ tenant.tenantId }}</div>
               </div>
             </div>
             <button class="ff-btn outline sm" (click)="editingContact = !editingContact">
@@ -67,7 +182,6 @@
             </button>
           </div>
 
-          <!-- Inline Edit Form -->
           <form *ngIf="editingContact" [formGroup]="contactForm" (ngSubmit)="saveContactInfo()" class="inline-edit-form">
             <div class="form-grid">
               <div class="form-field">
@@ -93,7 +207,6 @@
             </div>
           </form>
 
-          <!-- Contact Info Key-Value Grid -->
           <div class="info-grid" *ngIf="!editingContact">
             <div class="info-cell">
               <span class="info-label">Admin Owner</span>
@@ -124,12 +237,7 @@
           </div>
         </div>
 
-      </div>
-
-      <!-- RIGHT COLUMN -->
-      <div class="dash-col">
-
-        <!-- Subscription & Resource Quotas Card -->
+        <!-- Subscription & Resource Quotas -->
         <div class="dash-card">
           <div class="dash-card__head">
             <div class="card-title-group">
@@ -159,7 +267,40 @@
           </div>
         </div>
 
-        <!-- Tenant Admin Account Governance -->
+      </div>
+
+      <!-- RIGHT COLUMN -->
+      <div class="dash-col">
+
+        <!-- Schema Provisioning Checklist -->
+        <div class="dash-card">
+          <div class="dash-card__head">
+            <div class="card-title-group">
+              <mat-icon class="title-icon green-icon">database</mat-icon>
+              <span class="card-title">Schema Provisioning Checklist</span>
+            </div>
+            <button class="ff-btn outline sm" (click)="resyncSchemas()" [disabled]="resyncing">
+              <mat-spinner *ngIf="resyncing" diameter="12" />
+              <mat-icon *ngIf="!resyncing" class="btn-icon">sync</mat-icon>
+              <span>{{ resyncing ? 'Syncing…' : 'Re-sync Schemas' }}</span>
+            </button>
+          </div>
+
+          <div class="schema-list">
+            <div class="schema-row" *ngFor="let svc of schemaServices">
+              <div class="schema-row__left">
+                <div class="schema-row__icon"><mat-icon>{{ svc.icon }}</mat-icon></div>
+                <div>
+                  <div class="schema-row__name">{{ svc.name }}</div>
+                  <div class="schema-row__sub">{{ svc.detail }}</div>
+                </div>
+              </div>
+              <span class="schema-pill">{{ tenant.tenantId }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Admin Account Governance -->
         <div class="dash-card">
           <div class="dash-card__head">
             <div class="card-title-group">
@@ -172,7 +313,7 @@
             <div class="gov-meta">
               <div class="gov-title">Password Reset</div>
               <div class="gov-desc">
-                Send activation link & 6-digit OTP code to <strong *ngIf="tenant.adminEmail">{{ tenant.adminEmail }}</strong>
+                Send activation link &amp; 6-digit OTP code to <strong *ngIf="tenant.adminEmail">{{ tenant.adminEmail }}</strong>
               </div>
             </div>
             <button class="ff-btn primary sm" (click)="sendAdminResetEmail()" [disabled]="!tenant.adminEmail || sendingReset">
@@ -183,8 +324,8 @@
           </div>
         </div>
 
-        <!-- Danger Zone Card -->
-        <div class="dash-card danger-card">
+        <!-- Danger Zone (hidden for platform 'public' tenant) -->
+        <div class="dash-card danger-card" *ngIf="!isPlatformTenant">
           <div class="danger-card__header">
             <mat-icon class="danger-icon">warning_amber</mat-icon>
             <span class="danger-card__title">Danger Zone</span>
@@ -198,6 +339,11 @@
               Delete Tenant
             </button>
           </div>
+        </div>
+
+        <div class="dash-card platform-protected" *ngIf="isPlatformTenant">
+          <mat-icon>lock</mat-icon>
+          <span>The <strong>public</strong> platform tenant cannot be deactivated or deleted.</span>
         </div>
 
       </div>

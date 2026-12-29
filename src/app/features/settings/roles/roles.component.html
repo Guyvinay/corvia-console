@@ -5,10 +5,25 @@
       <h2 class="page-header__title">Roles &amp; permissions</h2>
       <p class="page-header__sub">Control what each role can do across workspace features, security settings, and platform operations</p>
     </div>
-    <button class="ff-btn primary sm" (click)="showNewRole = true" [disabled]="showNewRole">
-      <mat-icon>add</mat-icon>
-      New role
-    </button>
+    <div class="roles-header-actions">
+      <div class="tenant-switcher" *ngIf="isSuperAdmin && tenants.length">
+        <mat-icon class="tenant-switcher__icon">apartment</mat-icon>
+        <select
+          class="tenant-switcher__select"
+          [ngModel]="selectedTenantId"
+          (ngModelChange)="onTenantChange($event)"
+          aria-label="Select tenant"
+        >
+          <option *ngFor="let t of tenants" [value]="t.tenantId">
+            {{ t.tenantName }}{{ t.tenantId === 'public' ? ' (Platform)' : '' }}
+          </option>
+        </select>
+      </div>
+      <button class="ff-btn primary sm" (click)="showNewRole = true" [disabled]="showNewRole">
+        <mat-icon>add</mat-icon>
+        New role
+      </button>
+    </div>
   </div>
 
   <!-- Loading -->

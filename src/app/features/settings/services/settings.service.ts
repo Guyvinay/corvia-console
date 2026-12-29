@@ -267,15 +267,33 @@ export class SettingsService {
     return this.http.get<import('../settings.models').TenantDetail>(`${this.tenantBaseUrl}/${tenantId}`);
   }
 
+  getTenantOverview(tenantId: string): Observable<import('../settings.models').TenantOverview> {
+    return this.http.get<import('../settings.models').TenantOverview>(`${this.tenantBaseUrl}/${encodeURIComponent(tenantId)}/overview`);
+  }
+
+  setupTenant(payload: import('../settings.models').SetupTenantRequest): Observable<any> {
+    return this.http.post<any>(`${this.tenantBaseUrl}/setup-tenant`, payload);
+  }
+
+  reprovisionTenant(tenantId: string): Observable<void> {
+    return this.http.post<void>(`${this.tenantBaseUrl}/${encodeURIComponent(tenantId)}/reprovision`, {});
+  }
+
   approveTenant(tenantId: string, payload: import('../settings.models').ApproveTenantRequest): Observable<import('../settings.models').TenantDetail> {
     return this.http.post<import('../settings.models').TenantDetail>(`${this.tenantBaseUrl}/${tenantId}/approve`, payload);
   }
 
-  suspendTenant(tenantId: string): Observable<void> {
+  suspendTenant(tenantId: string, tenant?: import('../settings.models').TenantSummary): Observable<any> {
+    if (tenant) {
+      return this.http.put(`${this.tenantBaseUrl}/${tenantId}`, { ...tenant, tenantActive: false });
+    }
     return this.http.patch<void>(`${this.tenantBaseUrl}/${tenantId}/suspend`, {});
   }
 
-  reactivateTenant(tenantId: string): Observable<void> {
+  reactivateTenant(tenantId: string, tenant?: import('../settings.models').TenantSummary): Observable<any> {
+    if (tenant) {
+      return this.http.put(`${this.tenantBaseUrl}/${tenantId}`, { ...tenant, tenantActive: true });
+    }
     return this.http.patch<void>(`${this.tenantBaseUrl}/${tenantId}/reactivate`, {});
   }
 

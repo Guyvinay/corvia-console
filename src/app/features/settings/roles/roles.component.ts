@@ -7,8 +7,9 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { Role } from '../settings.models';
+import { Role, TenantSummary } from '../settings.models';
 import { PrivilegeDTO, SettingsService, UserPrivilegeDTO } from '../services/settings.service';
+import { AuthService } from '../../../core/services/auth.service';
 
 export interface PermissionItem { key: string; label: string; desc: string; }
 export interface PermissionGroup { label: string; area?: string; icon: string; perms: PermissionItem[]; }
@@ -31,6 +32,10 @@ export class RolesComponent implements OnInit {
   loading  = true;
   saving   = false;
 
+  isSuperAdmin = false;
+  tenants: TenantSummary[] = [];
+  selectedTenantId = 'public';
+
   // Search filter
   searchQuery = '';
 
@@ -47,25 +52,50 @@ export class RolesComponent implements OnInit {
   constructor(
     private fb: FormBuilder,
     private settingsService: SettingsService,
+    private authService: AuthService,
     private snackBar: MatSnackBar,
   ) {}
 
   ngOnInit(): void {
+    this.isSuperAdmin = this.authService.isSuperAdmin;
+    this.selectedTenantId = this.authService.currentUser?.tenant?.tenantId || 'public';
+
     this.newRoleForm = this.fb.group({
       name:        ['', [Validators.required, Validators.maxLength(40)]],
       description: ['', Validators.maxLength(120)],
     });
+
+    if (this.isSuperAdmin) {
+      this.settingsService.getAllTenants().subscribe({
+        next: list => { this.tenants = list || []; },
+        error: () => {},
+      });
+    }
+
     this.loadRoles();
     this.loadPrivileges();
   }
 
+  onTenantChange(tenantId: string): void {
+    if (!tenantId || tenantId === this.selectedTenantId) return;
+    this.selectedTenantId = tenantId;
+    this.selectedRole = null;
+    this.existingPrivileges = [];
+    this.localPerms = new Set<string>();
+    this.loadRoles();
+  }
+
   private loadRoles(): void {
     this.loading = true;
-    this.settingsService.getRoles().subscribe({
+    this.settingsService.getRoles(this.selectedTenantId).subscribe({
       next: (roles) => {
-        this.roles = roles;
-        if (roles.length) this.selectRole(roles[0]);
-        this.loading = false;
+        this.roles = roles || [];
+        if (this.roles.length) {
+          this.selectRole(this.roles[0]);
+        } else {
+          this.selectedRole = null;
+          this.loading = false;
+        }
       },
       error: () => {
         this.loading = false;

@@ -3,19 +3,17 @@
   <!-- ═══ Page header ═══ -->
   <div class="page-header">
     <div class="page-header__text">
-      <h2 class="page-header__title">
-        Tenant management
-      </h2>
-      <p class="page-header__sub">Manage all organization tenants and review registration requests</p>
+      <h2 class="page-header__title">Tenants &amp; Onboarding</h2>
+      <p class="page-header__sub">Provision isolated client workspaces, verify onboarding requests, and monitor schema health</p>
     </div>
-    <button class="ff-btn-primary" (click)="openRequestForm()">
-      <mat-icon>add</mat-icon>
-      New request
+    <button class="ff-btn-primary" (click)="openCreateDrawer()">
+      <mat-icon>add_business</mat-icon>
+      Create Tenant
     </button>
   </div>
 
-  <!-- ═══ Stats Cards ═══ -->
-  <div class="stats-cards-grid" *ngIf="activeTab === 'tenants'">
+  <!-- ═══ KPI Stats Cards ═══ -->
+  <div class="stats-cards-grid">
     <div class="stat-card">
       <div class="stat-card__icon"><mat-icon>corporate_fare</mat-icon></div>
       <div class="stat-card__data">
@@ -32,39 +30,49 @@
       </div>
     </div>
 
-    <div class="stat-card">
+    <div class="stat-card stat-card--clickable" (click)="switchTab('requests'); setReqFilter('PENDING')">
       <div class="stat-card__icon stat-card__icon--pending"><mat-icon>mark_email_unread</mat-icon></div>
       <div class="stat-card__data">
         <span class="stat-card__val">{{ pendingReqCount }}</span>
         <span class="stat-card__lbl">Pending Requests</span>
       </div>
     </div>
+
+    <div class="stat-card stat-card--clickable" (click)="switchTab('requests'); setReqFilter('ALL')">
+      <div class="stat-card__icon" [ngClass]="failedProvCount > 0 ? 'stat-card__icon--danger' : 'stat-card__icon--muted'">
+        <mat-icon>{{ failedProvCount > 0 ? 'error_outline' : 'verified' }}</mat-icon>
+      </div>
+      <div class="stat-card__data">
+        <span class="stat-card__val">{{ failedProvCount }}</span>
+        <span class="stat-card__lbl">Failed / Incomplete</span>
+      </div>
+    </div>
   </div>
 
   <!-- ═══ Tabs ═══ -->
-  <div class="tab-bar" style="margin-top: 24px;">
+  <div class="tab-bar" style="margin-top: 22px;">
     <button class="tab-btn" [class.tab-btn--active]="activeTab === 'tenants'" (click)="switchTab('tenants')">
       <mat-icon>domain</mat-icon>
-      Tenants
-      <span class="tab-badge">{{ totalTenantsCount }}</span>
+      Active Tenants
+      <span class="tab-badge tab-badge--neutral">{{ totalTenantsCount }}</span>
     </button>
     <button class="tab-btn" [class.tab-btn--active]="activeTab === 'requests'" (click)="switchTab('requests')">
       <mat-icon>inbox</mat-icon>
       Requests
       <span *ngIf="pendingReqCount > 0" class="tab-badge tab-badge--warn">{{ pendingReqCount }}</span>
+      <span *ngIf="pendingReqCount === 0" class="tab-badge tab-badge--neutral">{{ requests.length }}</span>
     </button>
   </div>
 
   <!-- ════════════════════════════════════════════════
-       TAB: TENANTS
+       TAB: ACTIVE TENANTS
   ════════════════════════════════════════════════ -->
   <ng-container *ngIf="activeTab === 'tenants'">
 
-    <!-- Filter + search -->
     <div class="toolbar">
       <div class="search-box">
         <mat-icon class="search-box__icon">search</mat-icon>
-        <input class="search-box__input" placeholder="Search by name, ID, or email…" [formControl]="searchControl" />
+        <input class="search-box__input" placeholder="Search by name, schema, or email…" [formControl]="searchControl" />
       </div>
       <div class="filter-chips">
         <button
@@ -76,17 +84,14 @@
       </div>
     </div>
 
-    <!-- Loading -->
     <div *ngIf="loading" class="state-center"><mat-spinner diameter="28" /></div>
 
-    <!-- Empty -->
     <div *ngIf="!loading && filtered.length === 0" class="state-center">
       <mat-icon class="state-icon">domain_disabled</mat-icon>
       <p class="state-title">No tenants found</p>
-      <p class="state-sub">{{ activeFilter !== 'ALL' ? 'Try a different filter.' : 'No tenants registered yet.' }}</p>
+      <p class="state-sub">{{ activeFilter !== 'ALL' ? 'Try a different filter.' : 'Create your first tenant workspace above.' }}</p>
     </div>
 
-    <!-- Table -->
     <div *ngIf="!loading && filtered.length > 0" class="s-card" style="overflow:hidden">
       <div class="s-card__header">
         <span class="s-card__title">{{ filtered.length }} tenant{{ filtered.length === 1 ? '' : 's' }}</span>
@@ -94,12 +99,12 @@
       <table class="s-table">
         <thead>
           <tr>
-            <th>Tenant</th>
-            <th>Admin / Owner Contact</th>
-            <th>Phone</th>
+            <th>Tenant &amp; Schema</th>
+            <th>Admin / Owner</th>
+            <th>Plan</th>
             <th>Status</th>
-            <th>Created Date</th>
-            <th>Actions</th>
+            <th>Created</th>
+            <th style="text-align:right">Actions</th>
           </tr>
         </thead>
         <tbody>
@@ -110,22 +115,26 @@
           >
             <td>
               <div class="tenant-cell">
-                <div class="tenant-cell__avatar">{{ t.tenantName[0]?.toUpperCase() }}</div>
+                <div class="tenant-cell__avatar" [class.tenant-cell__avatar--platform]="isPlatform(t)">
+                  {{ t.tenantName[0]?.toUpperCase() }}
+                </div>
                 <div class="tenant-cell__info">
-                  <span class="tenant-cell__name">{{ t.tenantName }}</span>
-                  <span class="tenant-cell__sub mono" style="font-size: 11px; color: #64748b;">ID: {{ t.tenantId }}</span>
+                  <div class="tenant-cell__name-row">
+                    <span class="tenant-cell__name">{{ t.tenantName }}</span>
+                    <span *ngIf="isPlatform(t)" class="platform-chip">Platform</span>
+                  </div>
+                  <span class="schema-pill">{{ t.tenantId }}</span>
                 </div>
               </div>
             </td>
             <td>
-              <div class="contact-info" style="display: flex; flex-direction: column;">
-                <span class="contact-name" style="font-weight: 500; color: #0f172a;" *ngIf="t.adminName">{{ t.adminName }}</span>
-                <span class="contact-email" style="font-size: 13px; color: #64748b;">{{ t.adminEmail || '—' }}</span>
+              <div class="contact-info">
+                <span class="contact-name" *ngIf="t.adminName">{{ t.adminName }}</span>
+                <span class="contact-email">{{ t.adminEmail || '—' }}</span>
               </div>
             </td>
             <td>
-              <span class="phone-text" style="font-size: 13px; color: #475569;" *ngIf="t.adminPhone">{{ t.adminPhone }}</span>
-              <span *ngIf="!t.adminPhone" style="color:#94a3b8">—</span>
+              <span class="plan-badge" [ngClass]="planClass(t.plan)">{{ (t.plan || 'FREE') | titlecase }}</span>
             </td>
             <td>
               <span class="status-badge" [ngClass]="t.tenantActive ? 'badge--active' : 'badge--inactive'">
@@ -139,18 +148,29 @@
               </button>
               <mat-menu #rowMenu="matMenu">
                 <button mat-menu-item (click)="openDetail(t)">
-                  <mat-icon>open_in_new</mat-icon> View details
+                  <mat-icon>visibility</mat-icon> View Overview
                 </button>
-                <button mat-menu-item *ngIf="t.tenantActive" (click)="suspend(t, $event)">
-                  <mat-icon>pause_circle</mat-icon> Deactivate
+                <button mat-menu-item (click)="openMembers(t, $event)">
+                  <mat-icon>group</mat-icon> Manage Members
                 </button>
-                <button mat-menu-item *ngIf="!t.tenantActive" (click)="reactivate(t, $event)">
-                  <mat-icon>play_circle</mat-icon> Activate
+                <button mat-menu-item (click)="openAiMetrics(t, $event)">
+                  <mat-icon>insights</mat-icon> AI Metrics
                 </button>
-                <mat-divider />
-                <button mat-menu-item (click)="deleteTenant(t, $event)" class="menu-danger">
-                  <mat-icon>delete_outline</mat-icon> Delete tenant
+                <button mat-menu-item (click)="resyncSchemas(t, $event)" [disabled]="resyncingIds.has(t.tenantId)">
+                  <mat-icon>sync</mat-icon> Re-sync Schemas
                 </button>
+                <ng-container *ngIf="!isPlatform(t)">
+                  <mat-divider />
+                  <button mat-menu-item *ngIf="t.tenantActive" (click)="suspend(t, $event)">
+                    <mat-icon>pause_circle</mat-icon> Deactivate
+                  </button>
+                  <button mat-menu-item *ngIf="!t.tenantActive" (click)="reactivate(t, $event)">
+                    <mat-icon>play_circle</mat-icon> Activate
+                  </button>
+                  <button mat-menu-item (click)="deleteTenant(t, $event)" class="menu-danger">
+                    <mat-icon>delete_outline</mat-icon> Delete Tenant
+                  </button>
+                </ng-container>
               </mat-menu>
             </td>
           </tr>
@@ -161,15 +181,14 @@
   </ng-container>
 
   <!-- ════════════════════════════════════════════════
-       TAB: REQUESTS
+       TAB: ONBOARDING REQUESTS
   ════════════════════════════════════════════════ -->
   <ng-container *ngIf="activeTab === 'requests'">
 
-    <!-- Filter + search -->
     <div class="toolbar">
       <div class="search-box">
         <mat-icon class="search-box__icon">search</mat-icon>
-        <input class="search-box__input" placeholder="Search by organisation or email…" [formControl]="reqSearchCtrl" />
+        <input class="search-box__input" placeholder="Search by organization, slug, or email…" [formControl]="reqSearchCtrl" />
       </div>
       <div class="filter-chips">
         <button
@@ -181,36 +200,37 @@
       </div>
     </div>
 
-    <!-- Loading -->
     <div *ngIf="loadingReqs" class="state-center"><mat-spinner diameter="28" /></div>
 
-    <!-- Empty -->
     <div *ngIf="!loadingReqs && filteredReqs.length === 0" class="state-center">
       <mat-icon class="state-icon">inbox</mat-icon>
       <p class="state-title">No requests found</p>
-      <p class="state-sub">{{ activeReqFilter !== 'ALL' ? 'Try a different filter.' : 'No registration requests yet.' }}</p>
+      <p class="state-sub">{{ activeReqFilter !== 'ALL' ? 'Try another status filter.' : 'No tenant onboarding requests submitted yet.' }}</p>
     </div>
 
-    <!-- Requests list -->
     <div *ngIf="!loadingReqs && filteredReqs.length > 0" class="req-list">
-
       <div *ngFor="let r of filteredReqs; trackBy: trackByReqId" class="req-card">
 
-        <!-- Top row: org info + status badge -->
         <div class="req-card__top">
           <div class="req-card__avatar">{{ r.organizationName[0]?.toUpperCase() }}</div>
 
           <div class="req-card__meta">
             <div class="req-card__org">{{ r.organizationName }}</div>
+            <div class="req-card__slug-row">
+              <span class="schema-pill">schema: {{ r.slug }}</span>
+            </div>
           </div>
 
           <div class="req-card__badges">
-            <span class="plan-badge" [ngClass]="planClass(r.plan)">{{ r.plan | titlecase }}</span>
+            <span class="prov-chip" [ngClass]="provStatusClass(r.provisioningStatus)">
+              <mat-spinner *ngIf="r.provisioningStatus === 'IN_PROGRESS'" diameter="11" class="prov-chip__spinner" />
+              {{ provLabel(r.provisioningStatus) }}
+            </span>
+            <span class="plan-badge" [ngClass]="planClass(r.plan)">{{ (r.plan || 'FREE') | titlecase }}</span>
             <span class="req-badge" [ngClass]="reqStatusClass(r.status)">{{ r.status | titlecase }}</span>
           </div>
         </div>
 
-        <!-- Body: contact + meta grid -->
         <div class="req-card__body">
           <div class="req-detail-grid">
             <div class="req-detail">
@@ -218,7 +238,7 @@
               <span class="req-detail__value">{{ r.contactName }}</span>
             </div>
             <div class="req-detail">
-              <span class="req-detail__label">Email</span>
+              <span class="req-detail__label">Work Email</span>
               <span class="req-detail__value">{{ r.contactEmail }}</span>
             </div>
             <div class="req-detail" *ngIf="r.contactPhone">
@@ -231,63 +251,48 @@
             </div>
             <div class="req-detail" *ngIf="r.reviewedAt">
               <span class="req-detail__label">Reviewed</span>
-              <span class="req-detail__value">{{ r.reviewedAt | date:'MMM d, y' }}
+              <span class="req-detail__value">
+                {{ r.reviewedAt | date:'MMM d, y' }}
                 <span *ngIf="r.reviewedBy" class="req-detail__by">by {{ r.reviewedBy }}</span>
               </span>
             </div>
           </div>
 
-          <!-- Use case description -->
           <div *ngIf="r.description" class="req-description">
-            <span class="req-detail__label">Use case</span>
+            <span class="req-detail__label">Use Case</span>
             <p class="req-description__text">{{ r.description }}</p>
+          </div>
+
+          <div *ngIf="r.status === 'REJECTED' && r.reviewComments" class="req-note req-note--reject">
+            <mat-icon>info_outline</mat-icon>
+            <span><strong>Rejection reason:</strong> {{ r.reviewComments }}</span>
+          </div>
+
+          <div *ngIf="r.provisioningStatus === 'FAILED' && r.provisioningError" class="req-note req-note--error">
+            <mat-icon>error_outline</mat-icon>
+            <span class="mono">{{ r.provisioningError }}</span>
           </div>
         </div>
 
-        <!-- Actions footer (only PENDING) -->
         <div *ngIf="r.status === 'PENDING'" class="req-card__footer">
-
-          <!-- Inline reject form -->
-          <ng-container *ngIf="rejectingId === r.id; else defaultActions">
-            <div class="reject-inline">
-              <input
-                class="field-input reject-inline__input"
-                [formControl]="rejectComment"
-                placeholder="Reason for rejection…"
-                (keydown.enter)="submitReject(r)"
-                (keydown.escape)="cancelReject()"
-                autofocus
-              />
-              <button class="ff-btn-danger-sm" (click)="submitReject(r)" [disabled]="rejectComment.invalid || submittingReject">
-                <mat-spinner *ngIf="submittingReject" diameter="12" />
-                <span>Reject</span>
-              </button>
-              <button class="ff-btn-ghost-sm" (click)="cancelReject()">Cancel</button>
-            </div>
-          </ng-container>
-
-          <ng-template #defaultActions>
-            <div class="req-card__actions">
-              <button class="ff-btn-ghost-sm" (click)="openReject(r)">
-                <mat-icon>close</mat-icon>
-                Reject
-              </button>
-              <button
-                class="ff-btn-approve"
-                (click)="approveRequest(r)"
-                [disabled]="approvingIds.has(r.id)"
-              >
-                <mat-spinner *ngIf="approvingIds.has(r.id)" diameter="12" />
-                <mat-icon *ngIf="!approvingIds.has(r.id)">check</mat-icon>
-                <span>{{ approvingIds.has(r.id) ? 'Approving…' : 'Approve' }}</span>
-              </button>
-            </div>
-          </ng-template>
-
+          <div class="req-card__actions">
+            <button class="ff-btn-ghost-sm" (click)="openRejectModal(r)">
+              <mat-icon>close</mat-icon>
+              Reject
+            </button>
+            <button
+              class="ff-btn-approve"
+              (click)="openApproveModal(r)"
+              [disabled]="approvingIds.has(r.id)"
+            >
+              <mat-spinner *ngIf="approvingIds.has(r.id)" diameter="12" />
+              <mat-icon *ngIf="!approvingIds.has(r.id)">verified_user</mat-icon>
+              <span>{{ approvingIds.has(r.id) ? 'Provisioning…' : 'Review & Approve' }}</span>
+            </button>
+          </div>
         </div>
 
       </div>
-
     </div>
 
   </ng-container>
@@ -295,92 +300,168 @@
 </div>
 
 <!-- ════════════════════════════════════════════════
-     SLIDE-OVER PANEL: New Tenant Request
+     MODAL: Approve Tenant Summary
 ════════════════════════════════════════════════ -->
+<div class="modal-backdrop" *ngIf="approvingTarget" (click)="cancelApprove()">
+  <div class="modal-card" (click)="$event.stopPropagation()">
+    <div class="modal-card__head">
+      <div class="modal-card__title-row">
+        <div class="modal-icon modal-icon--success"><mat-icon>verified_user</mat-icon></div>
+        <div>
+          <h3 class="modal-card__title">Approve &amp; Provision Tenant</h3>
+          <p class="modal-card__sub">{{ approvingTarget.organizationName }}</p>
+        </div>
+      </div>
+      <button class="panel-close-btn" (click)="cancelApprove()"><mat-icon>close</mat-icon></button>
+    </div>
 
-<!-- Backdrop -->
-<div class="panel-backdrop" *ngIf="showRequestForm" (click)="closeRequestForm()"></div>
+    <div class="modal-card__body">
+      <p class="modal-intro">Approving this request will immediately execute the following provisioning steps:</p>
+      <ul class="provision-steps">
+        <li>
+          <mat-icon>storage</mat-icon>
+          <span>Create isolated PostgreSQL schema <code class="schema-pill">{{ approvingTarget.slug }}</code> across Auth, AI, Notifications, URL Shortener &amp; Integration.</span>
+        </li>
+        <li>
+          <mat-icon>admin_panel_settings</mat-icon>
+          <span>Seed system roles <strong>TENANT_ADMIN</strong> and <strong>USER</strong> with default workspace privileges.</span>
+        </li>
+        <li>
+          <mat-icon>mark_email_read</mat-icon>
+          <span>Create admin login for <strong>{{ approvingTarget.contactEmail }}</strong> and email their temporary password.</span>
+        </li>
+      </ul>
+    </div>
 
-<!-- Drawer -->
-<div class="request-panel" [class.request-panel--open]="showRequestForm">
+    <div class="modal-card__footer">
+      <button class="ff-btn-ghost" (click)="cancelApprove()" [disabled]="approvingIds.has(approvingTarget.id)">Cancel</button>
+      <button class="ff-btn-approve-lg" (click)="confirmApprove()" [disabled]="approvingIds.has(approvingTarget.id)">
+        <mat-spinner *ngIf="approvingIds.has(approvingTarget.id)" diameter="14" />
+        <mat-icon *ngIf="!approvingIds.has(approvingTarget.id)">rocket_launch</mat-icon>
+        <span>{{ approvingIds.has(approvingTarget.id) ? 'Provisioning…' : 'Approve & Provision' }}</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════
+     MODAL: Reject Request with Reason
+════════════════════════════════════════════════ -->
+<div class="modal-backdrop" *ngIf="rejectingTarget" (click)="cancelReject()">
+  <div class="modal-card" (click)="$event.stopPropagation()">
+    <div class="modal-card__head">
+      <div class="modal-card__title-row">
+        <div class="modal-icon modal-icon--danger"><mat-icon>block</mat-icon></div>
+        <div>
+          <h3 class="modal-card__title">Reject Onboarding Request</h3>
+          <p class="modal-card__sub">{{ rejectingTarget.organizationName }} ({{ rejectingTarget.contactEmail }})</p>
+        </div>
+      </div>
+      <button class="panel-close-btn" (click)="cancelReject()"><mat-icon>close</mat-icon></button>
+    </div>
+
+    <div class="modal-card__body">
+      <label class="field-label">Reason for rejection <span class="req">*</span></label>
+      <textarea
+        class="field-input field-textarea"
+        [formControl]="rejectComment"
+        rows="3"
+        placeholder="Explain why this workspace request cannot be approved (sent to requestor)…"
+      ></textarea>
+      <div class="field-error" *ngIf="rejectComment.invalid && rejectComment.touched">
+        Please enter a brief reason (at least 5 characters).
+      </div>
+    </div>
+
+    <div class="modal-card__footer">
+      <button class="ff-btn-ghost" (click)="cancelReject()" [disabled]="submittingReject">Cancel</button>
+      <button class="ff-btn-danger-lg" (click)="confirmReject()" [disabled]="rejectComment.invalid || submittingReject">
+        <mat-spinner *ngIf="submittingReject" diameter="14" />
+        <span>{{ submittingReject ? 'Rejecting…' : 'Reject Request' }}</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════
+     SLIDE-OVER DRAWER: Create Tenant Directly
+════════════════════════════════════════════════ -->
+<div class="panel-backdrop" *ngIf="showCreateDrawer" (click)="closeCreateDrawer()"></div>
+
+<div class="request-panel" [class.request-panel--open]="showCreateDrawer">
   <div class="request-panel__header">
     <div>
-      <div class="request-panel__title">Request a tenant</div>
-      <div class="request-panel__sub">Submit organisation details for admin review</div>
+      <div class="request-panel__title">Create Tenant Workspace</div>
+      <div class="request-panel__sub">Directly provision a new isolated tenant schema &amp; admin account</div>
     </div>
-    <button class="panel-close-btn" (click)="closeRequestForm()">
+    <button class="panel-close-btn" (click)="closeCreateDrawer()">
       <mat-icon>close</mat-icon>
     </button>
   </div>
 
   <div class="request-panel__body">
-    <form [formGroup]="tenantForm" (ngSubmit)="requestTenant()" novalidate class="rp-form">
+    <form [formGroup]="createTenantForm" (ngSubmit)="submitCreateTenant()" novalidate class="rp-form">
 
-      <!-- Organisation -->
-      <div class="rp-section-label">Organisation</div>
+      <div class="rp-section-label">Workspace &amp; Schema</div>
+      <div class="field-group field-group--full">
+        <label class="field-label">Organization Name / Slug <span class="req">*</span></label>
+        <div class="input-wrapper" [class.input-wrapper--error]="ct['organizationName'].touched && (ct['organizationName'].invalid || !slugValid)">
+          <mat-icon class="input-icon">corporate_fare</mat-icon>
+          <input class="field-input" formControlName="organizationName" placeholder="e.g. Acme Corp" autocomplete="off" />
+        </div>
+        <div class="slug-preview" *ngIf="slugPreview">
+          <mat-icon [style.color]="slugValid ? '#16a34a' : '#dc2626'">{{ slugValid ? 'check_circle' : 'error_outline' }}</mat-icon>
+          <span>Schema ID: <code class="schema-pill">{{ slugPreview }}</code></span>
+        </div>
+        <div class="field-error" *ngIf="ct['organizationName'].touched && !slugValid">
+          Must normalize to 3–40 lowercase letters, digits, or underscores (starting with a letter, not "public").
+        </div>
+      </div>
+
+      <div class="rp-section-label">Initial Tenant Admin</div>
       <div class="rp-fields">
         <div class="field-group field-group--full">
-          <label class="field-label">Organisation name <span class="req">*</span></label>
-          <div class="input-wrapper" [class.input-wrapper--error]="t['organizationName'].invalid && t['organizationName'].touched">
-            <mat-icon class="input-icon">corporate_fare</mat-icon>
-            <input class="field-input" formControlName="organizationName" placeholder="Acme Corp" autocomplete="off" />
-          </div>
-          <div class="field-error" *ngIf="t['organizationName'].invalid && t['organizationName'].touched">Required.</div>
-        </div>
-      </div>
-
-      <!-- Contact -->
-      <div class="rp-section-label">Contact person / Admin</div>
-      <div class="rp-fields">
-        <div class="field-group field-group--half">
-          <label class="field-label">Full name <span class="req">*</span></label>
-          <div class="input-wrapper" [class.input-wrapper--error]="t['contactName'].invalid && t['contactName'].touched">
+          <label class="field-label">Admin Full Name <span class="req">*</span></label>
+          <div class="input-wrapper" [class.input-wrapper--error]="ct['adminName'].invalid && ct['adminName'].touched">
             <mat-icon class="input-icon">person_outline</mat-icon>
-            <input class="field-input" formControlName="contactName" placeholder="John Doe" />
+            <input class="field-input" formControlName="adminName" placeholder="Alice Smith" />
           </div>
-          <div class="field-error" *ngIf="t['contactName'].invalid && t['contactName'].touched">Required.</div>
         </div>
 
-        <div class="field-group field-group--half">
-          <label class="field-label">Work email <span class="req">*</span></label>
-          <div class="input-wrapper" [class.input-wrapper--error]="t['contactEmail'].invalid && t['contactEmail'].touched">
+        <div class="field-group field-group--full">
+          <label class="field-label">Admin Work Email <span class="req">*</span></label>
+          <div class="input-wrapper" [class.input-wrapper--error]="ct['adminEmail'].invalid && ct['adminEmail'].touched">
             <mat-icon class="input-icon">mail_outline</mat-icon>
-            <input class="field-input" type="email" formControlName="contactEmail" placeholder="john@CORVIA.COM" />
+            <input class="field-input" type="email" formControlName="adminEmail" placeholder="alice@acme.com" />
           </div>
-          <div class="field-error" *ngIf="t['contactEmail'].invalid && t['contactEmail'].touched">Valid email required.</div>
         </div>
 
-        <div class="field-group field-group--half">
-          <label class="field-label">Phone</label>
-          <div class="input-wrapper">
-            <mat-icon class="input-icon">phone_outline</mat-icon>
-            <input class="field-input" formControlName="contactPhone" placeholder="+91 98765 43210" />
+        <div class="field-group field-group--full">
+          <label class="field-label">Temporary Password <span class="req">*</span></label>
+          <div class="input-wrapper" [class.input-wrapper--error]="ct['adminPassword'].invalid && ct['adminPassword'].touched">
+            <mat-icon class="input-icon">key</mat-icon>
+            <input class="field-input" type="password" formControlName="adminPassword" placeholder="Minimum 8 characters" />
+          </div>
+          <div class="field-error" *ngIf="ct['adminPassword'].invalid && ct['adminPassword'].touched">
+            Password must be at least 8 characters.
           </div>
         </div>
       </div>
 
-
-
-      <!-- Description -->
-      <div class="field-group" style="margin-top:4px;">
-        <label class="field-label">Tell us about your use case</label>
-        <textarea
-          class="field-input field-textarea"
-          formControlName="description"
-          rows="3"
-          placeholder="How will you use Corvia? What's your expected usage?"
-        ></textarea>
+      <div class="rp-info-banner">
+        <mat-icon>info_outline</mat-icon>
+        <span>Creates the tenant record, seeds <strong>TENANT_ADMIN</strong> &amp; <strong>USER</strong> roles with default privileges, assigns the admin user, and publishes schema creation across services.</span>
       </div>
 
       <div class="rp-form__footer">
-        <button type="button" class="ff-btn-ghost" (click)="closeRequestForm()">Cancel</button>
+        <button type="button" class="ff-btn-ghost" (click)="closeCreateDrawer()">Cancel</button>
         <button
           type="submit"
           class="ff-btn-primary"
-          [disabled]="tenantForm.invalid || tenantForm.pending || requestingTenant"
+          [disabled]="createTenantForm.invalid || !slugValid || creatingTenant"
         >
-          <mat-spinner *ngIf="requestingTenant" diameter="14" />
-          <span>{{ requestingTenant ? 'Submitting…' : 'Submit request' }}</span>
+          <mat-spinner *ngIf="creatingTenant" diameter="14" />
+          <span>{{ creatingTenant ? 'Provisioning…' : 'Create & Provision' }}</span>
         </button>
       </div>
 

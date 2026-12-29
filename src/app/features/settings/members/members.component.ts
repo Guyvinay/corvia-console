@@ -7,7 +7,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatDividerModule } from '@angular/material/divider';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 
 import { SettingsService } from '../services/settings.service';
 import { TenantMember, Role, UserGroup, CreateUserGroupRequest, TenantSummary } from '../settings.models';
@@ -86,13 +86,17 @@ export class MembersComponent implements OnInit {
     private settingsService: SettingsService,
     private authService: AuthService,
     private snackBar: MatSnackBar,
+    private route: ActivatedRoute,
     private router: Router,
   ) { }
 
   ngOnInit(): void {
     this.currentUser = this.authService.currentUser;
     this.isSuperAdmin = this.authService.isSuperAdmin;
-    this.selectedTenantId = this.currentUser?.tenant?.tenantId || 'public';
+    const qpTenant = this.route.snapshot.queryParamMap.get('tenantId');
+    this.selectedTenantId = (this.isSuperAdmin && qpTenant)
+      ? qpTenant
+      : (this.currentUser?.tenant?.tenantId || 'public');
     this.initForms();
 
     if (this.isSuperAdmin) {

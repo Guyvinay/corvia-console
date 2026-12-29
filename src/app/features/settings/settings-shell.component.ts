@@ -6,8 +6,8 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatButtonModule } from '@angular/material/button';
 import { AuthService } from '../../core/services/auth.service';
 
-interface NavSection { label: string; items: NavItem[]; }
-interface NavItem    { label: string; icon: string; route: string; superAdminOnly?: boolean; }
+interface NavSection { label: string; adminOnly?: boolean; superAdminOnly?: boolean; items: NavItem[]; }
+interface NavItem    { label: string; icon: string; route: string; adminOnly?: boolean; superAdminOnly?: boolean; }
 
 @Component({
   selector: 'app-settings-shell',
@@ -33,31 +33,34 @@ export class SettingsShellComponent implements OnInit {
     {
       label: 'Account',
       items: [
-        { label: 'Profile',         icon: 'person_outline',  route: '/settings/profile'  },
-        { label: 'Security',        icon: 'lock_outline',     route: '/settings/security' },
+        { label: 'Profile',             icon: 'person_outline', route: '/settings/profile'  },
+        { label: 'Security & Sessions', icon: 'lock_outline',   route: '/settings/security' },
       ],
     },
-
     {
       label: 'Workspace',
+      adminOnly: true,
       items: [
-        { label: 'Members',             icon: 'group_outline',        route: '/settings/members'   },
-        { label: 'Roles & permissions', icon: 'admin_panel_settings', route: '/settings/roles'     },
-        { label: 'Theme & Appearance',  icon: 'palette',              route: '/settings/theme'     },
+        { label: 'Members & Groups',    icon: 'group_outline',        route: '/settings/members' },
+        { label: 'Roles & Permissions', icon: 'admin_panel_settings', route: '/settings/roles'   },
+        { label: 'Theme & Appearance',  icon: 'palette',              route: '/settings/theme'   },
       ],
     },
     {
-      label: 'Notifications',
+      label: 'AI & Channels',
+      adminOnly: true,
       items: [
-        { label: 'Email providers', icon: 'mail_outline',      route: '/settings/email-providers' },
-        { label: 'Email templates', icon: 'drafts',            route: '/settings/email-templates' },
+        { label: 'AI Settings',     icon: 'auto_awesome', route: '/settings/ai'              },
+        { label: 'Email Providers', icon: 'mail_outline', route: '/settings/email-providers' },
+        { label: 'Email Templates', icon: 'drafts',       route: '/settings/email-templates' },
       ],
     },
     {
       label: 'Platform',
+      superAdminOnly: true,
       items: [
-        { label: 'Tenant management',  icon: 'corporate_fare', route: '/settings/tenants' },
-        { label: 'AI Settings',        icon: 'auto_awesome',   route: '/settings/ai' },
+        { label: 'Tenants & Onboarding', icon: 'corporate_fare', route: '/settings/tenants', superAdminOnly: true },
+        { label: 'Platform Dashboard',   icon: 'dashboard',      route: '/home',             superAdminOnly: true },
       ],
     },
   ];
@@ -83,7 +86,24 @@ export class SettingsShellComponent implements OnInit {
       }
     }
 
-    this.sections = [...this.allSections];
+    const isSuperAdmin = this.authService.isSuperAdmin;
+    const isAdmin = this.authService.isAdmin;
+
+    this.sections = this.allSections
+      .filter(section => {
+        if (section.superAdminOnly && !isSuperAdmin) return false;
+        if (section.adminOnly && !isAdmin && !isSuperAdmin) return false;
+        return true;
+      })
+      .map(section => ({
+        ...section,
+        items: section.items.filter(item => {
+          if (item.superAdminOnly && !isSuperAdmin) return false;
+          if (item.adminOnly && !isAdmin && !isSuperAdmin) return false;
+          return true;
+        }),
+      }))
+      .filter(section => section.items.length > 0);
   }
 
   toggleCollapse(): void {

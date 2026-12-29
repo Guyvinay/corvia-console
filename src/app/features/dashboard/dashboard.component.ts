@@ -3,7 +3,7 @@ import {
 } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterModule } from '@angular/router';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { catchError, of } from 'rxjs';
@@ -95,12 +95,17 @@ export class DashboardComponent implements OnInit {
   constructor(
     private svc: DashboardService,
     public auth: AuthService,
+    private route: ActivatedRoute,
     private router: Router,
     private cdr: ChangeDetectorRef,
   ) {}
 
   ngOnInit(): void {
     this.role = this.auth.effectiveDashboardRole;
+    const qpTenant = this.route.snapshot.queryParamMap.get('tenant');
+    if (this.auth.isSuperAdmin && qpTenant) {
+      this.scopeTenant = qpTenant;
+    }
     this.loadConfigAndWidgets();
   }
 
