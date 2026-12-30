@@ -1,0 +1,180 @@
+<div class="byok-page">
+
+  <div class="byok-banner">
+    <mat-icon>encrypted</mat-icon>
+    <div>
+      <div class="byok-banner__title">Bring Your Own Key (BYOK) — Strict Tenant Isolation</div>
+      <div class="byok-banner__desc">
+        API keys are stored exclusively inside your workspace schema and encrypted at rest with <strong>AES-256-GCM</strong>.
+        Plaintext keys are never exposed back to the browser. Client workspaces never share or fall back to another tenant's cloud keys.
+      </div>
+    </div>
+  </div>
+
+  <div *ngIf="loading" class="state-center">
+    <mat-spinner diameter="28" />
+  </div>
+
+  <div *ngIf="!loading" class="providers-grid">
+
+    <div *ngFor="let p of providers" class="provider-card">
+      <div class="provider-card__head">
+        <div class="provider-title-row">
+          <div class="provider-logo" [style.background]="providerAccent(p.provider) + '18'" [style.color]="providerAccent(p.provider)">
+            <mat-icon>{{ p.provider === 'gemini' ? 'auto_awesome' : (p.provider === 'anthropic' ? 'hub' : 'psychology') }}</mat-icon>
+          </div>
+          <div>
+            <h3 class="provider-name">{{ p.displayName }}</h3>
+            <p class="provider-desc">{{ providerDesc(p.provider) }}</p>
+          </div>
+        </div>
+        <span class="status-badge" [ngClass]="statusBadge(p).cls">{{ statusBadge(p).label }}</span>
+      </div>
+
+      <div class="provider-card__body">
+        <div class="meta-row">
+          <span class="meta-label">API Key</span>
+          <span class="meta-val mono" *ngIf="p.apiKeyHint">{{ p.apiKeyHint }}</span>
+          <span class="meta-val muted" *ngIf="!p.apiKeyHint && p.usingPlatformFallback">Using server env key (public only)</span>
+          <span class="meta-val muted" *ngIf="!p.apiKeyHint && !p.usingPlatformFallback">Not configured</span>
+        </div>
+        <div class="meta-row">
+          <span class="meta-label">Default Model</span>
+          <span class="meta-val mono">{{ p.defaultModel }}</span>
+        </div>
+        <div class="meta-row">
+          <span class="meta-label">Endpoint</span>
+          <span class="meta-val mono truncate">{{ p.baseUrl || p.defaultBaseUrl }}</span>
+        </div>
+        <div class="meta-row" *ngIf="p.lastTestedAt">
+          <span class="meta-label">Last Test</span>
+          <span class="meta-val" [class.text-ok]="p.lastTestStatus === 'OK'" [class.text-err]="p.lastTestStatus === 'FAILED'">
+            {{ p.lastTestStatus }} · {{ p.lastTestedAt | date:'MMM d, h:mm a' }}
+          </span>
+        </div>
+        <div class="test-error-box" *ngIf="p.lastTestStatus === 'FAILED' && p.lastTestError">
+          {{ p.lastTestError }}
+        </div>
+      </div>
+
+      <div class="provider-card__footer" *ngIf="canManage">
+        <button class="ff-btn outline sm" (click)="test(p)" [disabled]="!p.configured || testingProvider === p.provider">
+          <mat-spinner *ngIf="testingProvider === p.provider" diameter="12" />
+          <mat-icon *ngIf="testingProvider !== p.provider">bolt</mat-icon>
+          <span>{{ testingProvider === p.provider ? 'Testing…' : 'Test Key' }}</span>
+        </button>
+
+        <div class="footer-right">
+          <button
+            *ngIf="p.apiKeyHint"
+            class="ff-btn danger-ghost sm"
+            (click)="remove(p)"
+            [disabled]="deletingProvider === p.provider"
+          >
+            <mat-icon>delete_outline</mat-icon>
+            Remove
+          </button>
+          <button class="ff-btn primary sm" (click)="openConfigure(p)">
+            <mat-icon>{{ p.apiKeyHint ? 'edit' : 'key' }}</mat-icon>
+            {{ p.apiKeyHint ? 'Update Key' : 'Add Key' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Local Ollama Info Card -->
+    <div class="provider-card provider-card--local">
+      <div class="provider-card__head">
+        <div class="provider-title-row">
+          <div class="provider-logo" style="background: #f1f5f9; color: #334155;">
+            <mat-icon>memory</mat-icon>
+          </div>
+          <div>
+            <h3 class="provider-name">Ollama (Local Platform Models)</h3>
+            <p class="provider-desc">Self-hosted models running on your infrastructure (no external API key required).</p>
+          </div>
+        </div>
+        <span class="status-badge badge--grey">Built-in</span>
+      </div>
+      <div class="provider-card__body">
+        <div class="meta-row">
+          <span class="meta-label">Default Chat</span>
+          <span class="meta-val mono">qwen2.5:3b</span>
+        </div>
+        <div class="meta-row">
+          <span class="meta-label">Embeddings</span>
+          <span class="meta-val mono">nomic-embed-text</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<!-- ═══ Configure Provider Modal ═══ -->
+<div class="modal-backdrop" *ngIf="editing" (click)="closeModal()">
+  <div class="modal-card" (click)="$event.stopPropagation()">
+    <div class="modal-card__head">
+      <div>
+        <h3>Configure {{ editing.displayName }}</h3>
+        <p class="modal-sub">Encrypted immediately before saving to your tenant schema.</p>
+      </div>
+      <button class="icon-btn" (click)="closeModal()"><mat-icon>close</mat-icon></button>
+    </div>
+
+    <div class="modal-card__body">
+      <div class="field-group">
+        <label class="field-label">
+          API Key
+          <span *ngIf="!editing.apiKeyHint" class="req">*</span>
+        </label>
+        <input
+          type="password"
+          class="ff-input mono"
+          [(ngModel)]="formApiKey"
+          [placeholder]="editing.apiKeyHint ? 'Leave blank to keep existing key (' + editing.apiKeyHint + ')' : keyPlaceholder(editing.provider)"
+          autocomplete="new-password"
+        />
+      </div>
+
+      <div class="field-group">
+        <label class="field-label">Default Model</label>
+        <input
+          type="text"
+          class="ff-input mono"
+          [(ngModel)]="formDefaultModel"
+          [attr.list]="'models-' + editing.provider"
+          placeholder="e.g. gpt-4o-mini"
+        />
+        <datalist [id]="'models-' + editing.provider">
+          <option *ngFor="let m of (modelSuggestions[editing.provider] || [])" [value]="m"></option>
+        </datalist>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label">Custom Base URL <span class="opt">(optional)</span></label>
+        <input
+          type="text"
+          class="ff-input mono"
+          [(ngModel)]="formBaseUrl"
+          [placeholder]="editing.defaultBaseUrl"
+        />
+        <span class="field-hint">Leave blank for the official endpoint. Useful for Azure OpenAI, Groq, OpenRouter, or vLLM proxies.</span>
+      </div>
+
+      <label class="toggle-line">
+        <input type="checkbox" [(ngModel)]="formEnabled" />
+        <span>Enable {{ editing.displayName }} for this workspace</span>
+      </label>
+    </div>
+
+    <div class="modal-card__footer">
+      <button class="ff-btn ghost sm" (click)="closeModal()" [disabled]="saving">Cancel</button>
+      <button class="ff-btn primary sm" (click)="save()" [disabled]="saving">
+        <mat-spinner *ngIf="saving" diameter="13" />
+        <span>{{ saving ? 'Encrypting & Saving…' : 'Save Provider Key' }}</span>
+      </button>
+    </div>
+  </div>
+</div>

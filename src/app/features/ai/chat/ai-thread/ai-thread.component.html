@@ -107,6 +107,12 @@
           <span *ngIf="!m.available" class="model-chip model-chip--key">No Key</span>
           <mat-icon *ngIf="selectedModel?.id === m.id" class="model-item-check">check</mat-icon>
         </button>
+
+        <div class="model-menu-divider"></div>
+        <button mat-menu-item routerLink="/settings/ai/providers" class="compact-model-item">
+          <mat-icon class="model-item-icon">key</mat-icon>
+          <span class="model-item-name">Manage API keys…</span>
+        </button>
       </ng-template>
     </mat-menu>
 

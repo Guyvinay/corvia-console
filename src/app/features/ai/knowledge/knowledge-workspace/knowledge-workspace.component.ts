@@ -4,7 +4,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormControl, Validators } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatMenuModule } from '@angular/material/menu';
@@ -29,6 +29,7 @@ import { ChunkExplorerComponent } from '../chunk-explorer/chunk-explorer.compone
   imports: [
     CommonModule,
     ReactiveFormsModule,
+    RouterModule,
     MatIconModule,
     MatTooltipModule,
     MatMenuModule,

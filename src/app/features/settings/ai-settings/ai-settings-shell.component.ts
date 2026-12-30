@@ -141,5 +141,11 @@ export class AiSettingsShellComponent {
       route: '/settings/ai/tools',
       description: 'MCP servers, OpenAPI specs & custom REST tools',
     },
+    {
+      label: 'LLM Providers',
+      icon: 'key',
+      route: '/settings/ai/providers',
+      description: 'Bring your own OpenAI, Claude & Gemini API keys',
+    },
   ];
 }

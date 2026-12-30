@@ -101,6 +101,12 @@ export const settingsRoutes: Routes = [
             ],
           },
           { path: 'mcp-servers', redirectTo: 'tools/mcp', pathMatch: 'full' },
+          {
+            path: 'providers',
+            loadComponent: () =>
+              import('./llm-providers/llm-providers.component')
+                .then(m => m.LlmProvidersComponent),
+          },
         ],
       },
       // Backward-compatible redirects

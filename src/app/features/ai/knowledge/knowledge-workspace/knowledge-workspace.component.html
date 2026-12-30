@@ -40,7 +40,12 @@
           <button mat-menu-item *ngFor="let m of cloudModels" (click)="onSelectModel(m)">
             <mat-icon>{{ modelIcon(m) }}</mat-icon>
             <span>{{ m.name }}</span>
+            <span *ngIf="!m.available" style="margin-left:8px;font-size:10px;font-weight:600;padding:1px 6px;border-radius:10px;background:#fef3c7;color:#92400e;">No Key</span>
             <mat-icon *ngIf="selectedModel?.id === m.id" style="margin-left:auto">check</mat-icon>
+          </button>
+          <button mat-menu-item routerLink="/settings/ai/providers">
+            <mat-icon>key</mat-icon>
+            <span>Manage API keys…</span>
           </button>
         </mat-menu>
 
