@@ -85,9 +85,10 @@ export const settingsRoutes: Routes = [
               import('./external-apis/tools-and-apis-shell.component')
                 .then(m => m.ToolsAndApisShellComponent),
             children: [
-              { path: '', redirectTo: 'mcp', pathMatch: 'full' },
+              { path: '', redirectTo: 'apis', pathMatch: 'full' },
               {
                 path: 'mcp',
+                canActivate: [superAdminGuard],
                 loadComponent: () =>
                   import('./mcp-servers/mcp-servers.component')
                     .then(m => m.McpServersComponent),
