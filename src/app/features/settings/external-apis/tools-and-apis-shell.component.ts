@@ -2,6 +2,7 @@ import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
+import { AuthService } from '../../../core/services/auth.service';
 
 @Component({
   selector: 'app-tools-and-apis-shell',
@@ -11,6 +12,7 @@ import { MatIconModule } from '@angular/material/icon';
     <div class="tools-shell">
       <div class="tools-subnav">
         <a
+          *ngIf="isSuperAdmin"
           class="tools-pill"
           routerLink="/settings/ai/tools/mcp"
           routerLinkActive="tools-pill--active"
@@ -77,4 +79,10 @@ import { MatIconModule } from '@angular/material/icon';
     .tools-content { flex: 1; min-height: 0; overflow: auto; }
   `],
 })
-export class ToolsAndApisShellComponent {}
+export class ToolsAndApisShellComponent {
+  constructor(private auth: AuthService) {}
+
+  get isSuperAdmin(): boolean {
+    return this.auth.isSuperAdmin;
+  }
+}
